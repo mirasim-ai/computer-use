@@ -26,6 +26,7 @@ mod input;
 mod jsdialog;
 mod manifest;
 mod shot;
+mod shrink;
 mod typing;
 mod uia;
 mod win;
@@ -113,7 +114,7 @@ fn dispatch(engine: Option<&mut uia::Engine>, r: &Value) -> Reply {
         "scroll" => return input::scroll(int(r, "x")?, int(r, "y")?, r["dx"].as_i64().unwrap_or(0) as i32, r["dy"].as_i64().unwrap_or(0) as i32),
         "key" => return input::chord(text(r, "chord")?, count(r)),
         "type" if r.get("hwnd").is_none() => return input::type_text(text(r, "text")?),
-        "shot" => return shot::window(param_hwnd(r)?),
+        "shot" => return shot::window(param_hwnd(r)?, r["maxLongSide"].as_u64().unwrap_or(0).min(u32::MAX as u64) as u32),
         "shotscoped" => return shot::scoped(param_hwnd(r)?, r, engine.as_deref()),
         "humanidle" => return Ok(human::idle()),
         "apps" => return apps::list(),
