@@ -69,6 +69,9 @@ export interface BridgeServerOptions {
   /** TEST SEAM ONLY — how long a command may go unanswered (default 30s), so a suite that
    *  makes a tab stop answering does not wait half a minute per check. */
   commandTimeoutMs?: number;
+  /** TEST SEAM ONLY — how long an active extension line may take to finish its handshake
+   *  (default 30s; see server.ts `HANDSHAKE_TIMEOUT_MS`). */
+  handshakeTimeoutMs?: number;
   /** The version of the package running this bridge, reported by `GET /status`. A bridge outlives
    *  the sessions that use it and one machine can hold several builds of its host: a host that
    *  finds a bridge already running reads here whether it is as new as itself. */
@@ -104,6 +107,8 @@ export abstract class BridgeServerCore {
   private readonly openUrl: ((url: string) => void | Promise<void>) | null;
   /** Test seam; undefined in the product — see {@link BridgeServerOptions.commandTimeoutMs}. */
   protected readonly commandTimeoutMs: number | undefined;
+  /** Test seam; undefined in the product — see {@link BridgeServerOptions.handshakeTimeoutMs}. */
+  protected readonly handshakeTimeoutMs: number | undefined;
   protected port = 0;
 
   protected extension: ExtensionConnection | null = null;
@@ -128,6 +133,7 @@ export abstract class BridgeServerCore {
     this.extensionIds = [this.extensionId];
     this.openUrl = options.openUrl ?? null;
     this.commandTimeoutMs = options.commandTimeoutMs;
+    this.handshakeTimeoutMs = options.handshakeTimeoutMs;
     this.version = options.version ?? null;
     this.onShutdown = options.onShutdown ?? null;
     this.model = new BridgeModel((method, params) => {
