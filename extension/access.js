@@ -101,6 +101,7 @@ export class AccessPolicy {
         if (before !== this.paused) this._emit();
       }
     });
+    this._loaded = false;
     this.ready = this._load();
   }
 
@@ -111,6 +112,13 @@ export class AccessPolicy {
     ]);
     this.settings = cleanSettings(sync?.[SETTINGS_KEY]);
     this._adoptState(session?.[STATE_KEY]);
+    this._loaded = true;
+  }
+
+  /** Read the settings again if the last read has not finished: a storage call Chrome leaves
+   *  unanswered (at browser start-up) would otherwise hold every later handshake on `ready`. */
+  retryLoad() {
+    if (!this._loaded) this.ready = this._load();
   }
 
   _adoptState(state) {

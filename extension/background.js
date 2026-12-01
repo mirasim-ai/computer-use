@@ -15,7 +15,8 @@
  *
  * Reconnect policy: probe with ping/pong, tell "host not installed" from "host went away" by the
  * lastError text and stop fast retries on the former, back off 1s→30s on the latter, and arm a
- * `chrome.alarms` alongside the timer because an evicted worker takes its timers with it.
+ * `chrome.alarms` alongside the timer because an evicted worker takes its timers with it. A line
+ * whose handshake fails or stalls is closed and counts as a failed attempt (`_adopt`).
  */
 
 import { RelayConnection, debugLog } from "./relay.js";
@@ -25,6 +26,14 @@ import { AccessPolicy, PANEL_SEEN_KEY } from "./access.js";
 import { Toolbar } from "./toolbar.js";
 
 const CONNECT_TIMEOUT_MS = 10_000;
+/**
+ * How long the handshake on a new line (group.js `_initialize`, ending in `didInitialize`) may
+ * take. It is a few local reads and sends, done in well under a second. One that throws or never
+ * settles — a Chrome call at browser start-up — left the line up with no handshake: the bridge
+ * refuses every session until `extension.initialized`, and this worker, holding a group, never
+ * redialled. Under the bridge's own limit (server.ts `HANDSHAKE_TIMEOUT_MS`), so the fix is ours.
+ */
+const HANDSHAKE_TIMEOUT_MS = 20_000;
 /** How long the native probe waits for `pong` before calling the route dead. */
 const PROBE_TIMEOUT_MS = 10_000;
 const BACKOFF_FIRST_MS = 1_000;
@@ -310,24 +319,57 @@ class BridgeExtension {
 
   // ─── whichever transport won ─────────────────────────────────────────────
 
+  /**
+   * Make `connection` the bridge line and run its handshake. Throws when the handshake fails, does
+   * not finish in {@link HANDSHAKE_TIMEOUT_MS} or loses its line first; the line is closed by then,
+   * and the caller's retry (`_connectNative`) dials again.
+   */
   async _adopt(connection, transport) {
     this._activeGroup?.close("Replaced by a new bridge connection");
     this._activeGroup = null;
+    // A storage read that never answered last time is asked again, not awaited forever.
+    this._policy.retryLoad();
     const group = new MirasimTabGroup(connection, this._policy);
     group.ontabstate = (tabId) => void this._toolbar.refresh(tabId);
+    let handshakeDone = false;
+    let lineLost = () => {};
+    const lost = new Promise((_, reject) => {
+      lineLost = () => reject(new Error("The bridge line closed during the handshake"));
+    });
+    lost.catch(() => {});
     group.onclose = () => {
+      lineLost();
       if (this._activeGroup !== group) return;
       this._activeGroup = null;
       void this._toolbar.refreshAll();
-      // Native reconnects on its own; the ws path needs a new hand-over.
-      if (transport === "native") this._scheduleRetry();
+      // Native reconnects on its own; the ws path needs a new hand-over. Before the handshake is
+      // done the retry is `_connectNative`'s, which this rejection reaches.
+      if (transport === "native" && handshakeDone) this._scheduleRetry();
     };
     this._activeGroup = group;
-    this._attempt = 0;
     this._clearRetry();
     // Armed WHILE connected, deliberately — see HEARTBEAT_MINUTES.
     this._armAlarm(HEARTBEAT_MINUTES);
-    await group.ready;
+    let timer;
+    const stalled = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`The handshake did not finish in ${HANDSHAKE_TIMEOUT_MS / 1000}s`)), HANDSHAKE_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([group.ready, lost, stalled]);
+    } catch (e) {
+      debugLog("bridge handshake failed; closing the line to dial again:", e);
+      if (this._activeGroup === group) {
+        this._activeGroup = null;
+        group.close("Handshake failed");
+        void this._toolbar.refreshAll();
+      }
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+    handshakeDone = true;
+    // Only a finished handshake resets the backoff: one that keeps failing must not redial every second.
+    this._attempt = 0;
     void this._toolbar.refreshAll();
     if (this._updateVersion) group.updateAvailable(this._updateVersion);
   }

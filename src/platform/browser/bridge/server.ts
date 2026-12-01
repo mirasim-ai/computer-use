@@ -39,6 +39,14 @@ const INCUMBENT_PROBE_MS = 5_000;
  *  a computer waking from sleep — does not hand the bridge to another browser. Another browser's
  *  line arriving meanwhile is parked, and a parked one is let in only after it. */
 const STANDBY_GRACE_MS = 5_000;
+/** How long the active line may stay up without finishing its handshake (`extension.initialized`,
+ *  relay.js `didInitialize`) before it is closed. The handshake is a few local reads and sends that
+ *  take well under a second; one not done by now is stuck on a Chrome call that failed or never
+ *  answered (seen when Chrome starts before the bridge, at login). The line itself stays up and
+ *  answers pings, so nothing else ends it: an extension up to 0.1.5 never redials it, and every
+ *  session hears the extension is not connected until the browser restarts. Closing it makes the
+ *  extension redial and run the handshake again. */
+const HANDSHAKE_TIMEOUT_MS = 30_000;
 
 /** Which host runs this bridge: the desktop app bundles it under Electron, `npx` runs it in Node. */
 function bridgeIdentity(): { name: string; version: string } {
@@ -172,6 +180,8 @@ export class BridgeServer extends BridgeServerCore {
   private dropped: string | null = null;
   /** Ends the grace after the active line dropped, and lets the parked browsers in. */
   private releaseTimer: NodeJS.Timeout | null = null;
+  /** Closes the active line if its handshake does not finish ({@link HANDSHAKE_TIMEOUT_MS}). */
+  private handshakeTimer: NodeJS.Timeout | null = null;
 
   /** Make `connection` THE extension line, replaying what it said while it was being admitted. */
   private activateExtension(connection: ExtensionConnection, held: Array<[string, unknown[]]>): void {
@@ -216,6 +226,15 @@ export class BridgeServer extends BridgeServerCore {
       }, STANDBY_GRACE_MS);
       this.releaseTimer.unref?.();
     };
+    if (this.handshakeTimer) clearTimeout(this.handshakeTimer);
+    const handshakeMs = this.handshakeTimeoutMs ?? HANDSHAKE_TIMEOUT_MS;
+    this.handshakeTimer = setTimeout(() => {
+      this.handshakeTimer = null;
+      if (this.extension !== connection || this.extensionInitialized) return;
+      this.warn(`the extension's line is up but its handshake did not finish in ${Math.round(handshakeMs / 1000)}s; closing it so the extension reconnects`);
+      connection.close("Extension handshake did not finish");
+    }, handshakeMs);
+    this.handshakeTimer.unref?.();
     for (const [method, params] of held) this.onExtensionEvent(method, params);
     this.keepalive = setInterval(() => {
       connection.send("bridge.ping", []).catch(() => {});
@@ -263,6 +282,8 @@ export class BridgeServer extends BridgeServerCore {
         }
         this.updates.runtime = runtime;
         this.extensionInitialized = true;
+        if (this.handshakeTimer) clearTimeout(this.handshakeTimer);
+        this.handshakeTimer = null;
         // Who is on this end, for the extension's panel. An extension that predates the panel
         // answers "Unknown method", which is nothing to act on.
         void this.extension?.send("bridge.info", [bridgeIdentity()]).catch(() => {});
