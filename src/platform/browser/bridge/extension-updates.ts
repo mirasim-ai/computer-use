@@ -70,7 +70,7 @@ export class ExtensionUpdates {
   }
 
   request(): void {
-    if (!this.runtime?.capabilities.includes('safe-reload')) throw new Error('Reload the Mirasim extension from your browser’s extensions page, then check its connection again.');
+    if (!this.runtime?.capabilities.includes('safe-reload')) throw new Error('Reload the Mira extension from your browser’s extensions page, then check its connection again.');
     this.pending = true;
     this.error = null;
     this.schedule();
@@ -89,7 +89,7 @@ export class ExtensionUpdates {
         if (generation !== this.generation) return;
         this.reconnectTimer = setTimeout(() => {
           this.reloading = false;
-          this.error = 'The Mirasim extension did not reconnect after reloading. Check its extension page and that the browser bridge is running.';
+          this.error = 'The Mira extension did not reconnect after reloading. Check its extension page and that the browser bridge is running.';
         }, 15_000);
         this.reconnectTimer.unref();
       }).catch((e) => {

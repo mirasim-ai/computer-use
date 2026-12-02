@@ -1,24 +1,24 @@
 {
   "tipUsing": {
-    "message": "The Mirasim agent is using this tab. Click for the panel."
+    "message": "The Mira agent is using this tab. Click for the panel."
   },
   "tipHandedOver": {
-    "message": "Handed to the Mirasim agent. Click for the panel."
+    "message": "Handed to the Mira agent. Click for the panel."
   },
   "tipJoin": {
-    "message": "Click to hand this tab to the Mirasim agent."
+    "message": "Click to hand this tab to the Mira agent."
   },
   "tipBlocked": {
-    "message": "Blocked by your Mirasim site rules. Click for the panel."
+    "message": "Blocked by your Mira site rules. Click for the panel."
   },
   "tipRestricted": {
-    "message": "Mirasim cannot use this page. Click for the panel."
+    "message": "Mira cannot use this page. Click for the panel."
   },
   "tipPausedPrefix": {
     "message": "Agent paused. "
   },
   "tipOfflinePrefix": {
-    "message": "Mirasim is not connected. "
+    "message": "Mira is not connected. "
   },
   "handOverFailed": {
     "message": "Could not hand this tab over:"
@@ -27,7 +27,7 @@
     "message": "Connected"
   },
   "statusOffline": {
-    "message": "Not connected. Start Mirasim to use the agent."
+    "message": "Not connected. Start Mira to use the agent."
   },
   "pause": {
     "message": "Pause agent"
@@ -45,7 +45,7 @@
     "message": "Open the panel from the toolbar icon on a tab to manage that tab."
   },
   "tabStateRestricted": {
-    "message": "Browser pages cannot be handed to Mirasim."
+    "message": "Browser pages cannot be handed to Mira."
   },
   "tabStateBlocked": {
     "message": "Blocked by your site rules: the agent cannot use it."
@@ -60,7 +60,7 @@
     "message": "You allowed the agent to use this tab."
   },
   "tabStateOutsideAll": {
-    "message": "Not in the Mirasim group, but the agent can use it: all tabs are allowed."
+    "message": "Not in the Mira group, but the agent can use it: all tabs are allowed."
   },
   "tabStateOutsideAsk": {
     "message": "Not handed over: the agent asks you before using it."
@@ -84,7 +84,7 @@
     "message": "What the agent can reach"
   },
   "scopeGroup": {
-    "message": "Only the Mirasim group"
+    "message": "Only the Mira group"
   },
   "scopeGroupHint": {
     "message": "Tabs you hand over, the agent's own tabs and their popups. It cannot see any other tab."
@@ -162,7 +162,7 @@
     "message": "bridge: an older version"
   },
   "askTitle": {
-    "message": "Let the Mirasim agent use this tab?"
+    "message": "Let the Mira agent use this tab?"
   },
   "askBody": {
     "message": "If you allow it, the agent can read and operate this page until the tab is closed."

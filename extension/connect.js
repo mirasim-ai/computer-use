@@ -9,7 +9,7 @@ const status = document.getElementById("status");
 const relayUrl = new URLSearchParams(location.search).get("relay");
 
 if (!relayUrl) {
-  status.textContent = "Missing relay URL — this page is meant to be opened by Mirasim.";
+  status.textContent = "Missing relay URL — this page is meant to be opened by Mira.";
   status.className = "err";
 } else {
   chrome.runtime.sendMessage({ type: "bridge.connect", relayUrl }, (response) => {

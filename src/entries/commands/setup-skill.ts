@@ -67,7 +67,7 @@ export function setupSkill(dirs: string[], opts: { remove?: boolean; home?: stri
     if (seen.has(real)) continue;
     seen.add(real);
     if (real === appDir) {
-      out.push({ dir, result: "skipped", note: "the Mirasim app keeps this folder and installs its own copy" });
+      out.push({ dir, result: "skipped", note: "the Mira app keeps this folder and installs its own copy" });
       continue;
     }
     let touched = false;
