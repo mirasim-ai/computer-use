@@ -51,7 +51,7 @@ const HANDSHAKE_TIMEOUT_MS = 30_000;
 /** Which host runs this bridge: the desktop app bundles it under Electron, `npx` runs it in Node. */
 function bridgeIdentity(): { name: string; version: string } {
   const version = ownVersion();
-  return { name: process.versions.electron ? "Mirasim" : "Computer Use", version: version === "0.0.0" ? "" : version };
+  return { name: process.versions.electron ? "Mira" : "Computer Use", version: version === "0.0.0" ? "" : version };
 }
 
 export class BridgeServer extends BridgeServerCore {
@@ -309,7 +309,7 @@ export class BridgeServer extends BridgeServerCore {
   }
 
   private attachCdpClient(ws: WebSocket): void {
-    if (this.updates.reloading) { ws.close(1013, 'The Mirasim extension is reloading'); return; }
+    if (this.updates.reloading) { ws.close(1013, 'The Mira extension is reloading'); return; }
     const client = this.model.addClient((message) => {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
     });

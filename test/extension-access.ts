@@ -173,12 +173,12 @@ async function main() {
     await setAccess(raw, { blocked: ["localhost"] });
     await sleep(300);
     const goBank = await refusal(() => agent.goto(bank("/secret")));
-    check("navigating to a blocked site is refused with the reason", goBank.includes("blocked by the user's Mirasim site rules"), goBank.slice(0, 160));
+    check("navigating to a blocked site is refused with the reason", goBank.includes("blocked by the user's Mira site rules"), goBank.slice(0, 160));
     const newBank = await refusal(async () => {
       const p = await ctx.newPage();
       await p.goto(bank("/secret"));
     });
-    check("...and so is opening it in a new tab", newBank.includes("blocked by the user's Mirasim site rules"), newBank.slice(0, 160));
+    check("...and so is opening it in a new tab", newBank.includes("blocked by the user's Mira site rules"), newBank.slice(0, 160));
 
     // A link the page follows is not a command to refuse: the tab is taken away as it lands.
     const linker = await ctx.newPage();
@@ -229,7 +229,7 @@ async function main() {
     await setAccess(raw, { allowOnly: true, allowed: ["127.0.0.1"] });
     await sleep(300);
     const offList = await refusal(() => agent.goto(bank("/agent")));
-    check("allow-only refuses a site off the list", offList.includes("not on the user's Mirasim allow list"), offList.slice(0, 160));
+    check("allow-only refuses a site off the list", offList.includes("not on the user's Mira allow list"), offList.slice(0, 160));
     await agent.goto(url("/agent"));
     check("...and lets the listed one through", (await agent.title()) === "agent page");
 
@@ -302,7 +302,7 @@ async function main() {
       check("the driver lists no tab the user kept back", !titles.includes("user page"), JSON.stringify(titles));
       const miss = driver.explainMiss("user page") ?? "";
       check("...and a miss says why and how to get it handed over",
-        miss.includes("Mirasim toolbar icon") && miss.includes("blocked in Mirasim"), miss.slice(0, 200));
+        miss.includes("Mira toolbar icon") && miss.includes("blocked in Mira"), miss.slice(0, 200));
       await driver.perform("open_url", { url: url("/agent") });
       await setPaused(true);
       await sleep(300);

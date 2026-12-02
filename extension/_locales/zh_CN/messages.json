@@ -1,24 +1,24 @@
 {
   "tipUsing": {
-    "message": "Mirasim Agent 正在使用这个标签页。点击打开面板。"
+    "message": "Mira Agent 正在使用这个标签页。点击打开面板。"
   },
   "tipHandedOver": {
-    "message": "已交给 Mirasim Agent。点击打开面板。"
+    "message": "已交给 Mira Agent。点击打开面板。"
   },
   "tipJoin": {
-    "message": "点击把这个标签页交给 Mirasim Agent。"
+    "message": "点击把这个标签页交给 Mira Agent。"
   },
   "tipBlocked": {
-    "message": "被 Mirasim 站点规则阻止。点击打开面板。"
+    "message": "被 Mira 站点规则阻止。点击打开面板。"
   },
   "tipRestricted": {
-    "message": "Mirasim 无法使用这个页面。点击打开面板。"
+    "message": "Mira 无法使用这个页面。点击打开面板。"
   },
   "tipPausedPrefix": {
     "message": "Agent 已暂停。"
   },
   "tipOfflinePrefix": {
-    "message": "Mirasim 未连接。"
+    "message": "Mira 未连接。"
   },
   "handOverFailed": {
     "message": "没能交出这个标签页："
@@ -27,7 +27,7 @@
     "message": "已连接"
   },
   "statusOffline": {
-    "message": "未连接，启动 Mirasim 后 Agent 才能使用浏览器"
+    "message": "未连接，启动 Mira 后 Agent 才能使用浏览器"
   },
   "pause": {
     "message": "暂停 Agent"
@@ -45,7 +45,7 @@
     "message": "在标签页上点工具栏图标打开面板，才能管理那个标签页。"
   },
   "tabStateRestricted": {
-    "message": "浏览器自带的页面无法交给 Mirasim。"
+    "message": "浏览器自带的页面无法交给 Mira。"
   },
   "tabStateBlocked": {
     "message": "被站点规则阻止，Agent 无法使用。"
@@ -60,7 +60,7 @@
     "message": "你已允许 Agent 使用这个标签页。"
   },
   "tabStateOutsideAll": {
-    "message": "不在 Mirasim 分组里，但当前允许所有标签页，Agent 也能使用。"
+    "message": "不在 Mira 分组里，但当前允许所有标签页，Agent 也能使用。"
   },
   "tabStateOutsideAsk": {
     "message": "未交给 Agent，它使用前会先问你。"
@@ -84,7 +84,7 @@
     "message": "Agent 能访问的范围"
   },
   "scopeGroup": {
-    "message": "只限 Mirasim 分组"
+    "message": "只限 Mira 分组"
   },
   "scopeGroupHint": {
     "message": "你交出的标签页、Agent 自己开的标签页和它们的弹窗。其他标签页它看不到。"
@@ -162,7 +162,7 @@
     "message": "桥接：旧版本"
   },
   "askTitle": {
-    "message": "允许 Mirasim Agent 使用这个标签页吗？"
+    "message": "允许 Mira Agent 使用这个标签页吗？"
   },
   "askBody": {
     "message": "允许后，在这个标签页关闭之前，Agent 都能读取和操作它。"

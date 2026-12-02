@@ -50,7 +50,7 @@ Serves the computer_repl tools over MCP on stdin/stdout, for an agent to start:
 
 It takes no arguments; the environment picks what it drives:
   COMPUTER_USE_PLATFORMS          browser (default), macos, electron; comma-separated
-  COMPUTER_USE_BROWSER=extension  the browser you are signed into, through the Mirasim extension
+  COMPUTER_USE_BROWSER=extension  the browser you are signed into, through the Mira extension
   COMPUTER_USE_CDP_URL            drive this Chromium endpoint instead of a browser of its own
   COMPUTER_USE_ELECTRON_CDP_URL   the Electron app's endpoint (default http://127.0.0.1:9333)
 
