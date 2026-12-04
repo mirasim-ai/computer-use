@@ -3,7 +3,7 @@
  * Version 2.0; modified by MIRASIM, INC. See LICENSE and NOTICE.
  *
  * The mirasim browser bridge — a local CDP endpoint whose backend is the user's OWN running
- * browser, reached through the mirasim bridge extension.
+ * browser, reached through the Mira extension.
  *
  * To a client this is a standard DevTools endpoint (`/json/version`, `connectOverCDP`), so
  * computer-use needs only `COMPUTER_USE_CDP_URL=<cdpUrl>` and no bridge-specific code. The
@@ -264,7 +264,7 @@ export abstract class BridgeServerCore {
         let timer: NodeJS.Timeout | undefined;
         const timeout = new Promise<never>((_, reject) => {
           timer = setTimeout(
-            () => reject(new Error("The mirasim bridge extension did not connect — is it installed and enabled in your browser?")),
+            () => reject(new Error("The Mira extension did not connect — is it installed and enabled in your browser?")),
             EXTENSION_WAIT_MS,
           );
           timer.unref?.();

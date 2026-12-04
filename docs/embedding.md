@@ -436,7 +436,7 @@ a time, and the desktop app's comes first).
 
 Which tabs the agent may use is set in the extension, and the extension enforces it whichever
 bridge is connected. Click its toolbar icon on a tab to hand that tab over: it joins the
-`mirasim` tab group of its window. Clicking it on a tab already handed over, or right-clicking
+`Mira` tab group of its window. Clicking it on a tab already handed over, or right-clicking
 it → Options, opens the panel, which takes a tab back (as does dragging it out of the group:
 either detaches it at once), pauses the agent (every tab is let go of, and every command
 refused, until you resume), lists the refused requests, and sets:

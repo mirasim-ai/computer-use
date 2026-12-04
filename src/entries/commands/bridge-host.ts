@@ -32,7 +32,7 @@ import { emitUsage, wantsHelp } from "./help.ts";
 function usage(asked: boolean): never {
   emitUsage(`Usage: mirasim-cu bridge-host --socket <path> [--socket <path> …]
 
-Chrome's native-messaging host for the mirasim bridge extension. Chrome runs this;
+Chrome's native-messaging host for the Mira extension. Chrome runs this;
 running it by hand does nothing useful — it speaks the length-prefixed stdio protocol.
 
   --socket <path>   a bridge's local socket (absolute); repeated, the first that answers wins`, asked);

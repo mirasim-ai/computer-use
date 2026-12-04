@@ -89,7 +89,7 @@ const EXTENSION_STORE_URL = "https://chromewebstore.google.com/detail/mirasim/kh
  */
 export function msgBridgeExtensionGone(): string {
   return (
-    "The mirasim bridge extension is not connected, so this browser cannot be reached. Nothing you can do from here"
+    "The Mira extension is not connected, so this browser cannot be reached. Nothing you can do from here"
     + ` fixes it and retrying will not help: ask the user to install or enable the Mira extension from the Chrome Web Store (${EXTENSION_STORE_URL})`
     + " and remove any older copy loaded unpacked at chrome://extensions, which no longer connects; then continue."
   );
