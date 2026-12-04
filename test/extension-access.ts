@@ -244,7 +244,7 @@ async function main() {
     await setAccess(raw, { allowOnly: true, allowed: ["127.0.0.1"] });
     await sleep(300);
     const offList = await refusal(() => agent.goto(bank("/agent")));
-    check("allow-only refuses a site off the list", offList.includes("not on the user's Mirasim allow list"), offList.slice(0, 160));
+    check("allow-only refuses a site off the list", offList.includes("not on the user's Mira allow list"), offList.slice(0, 160));
     await agent.goto(url("/agent"));
     check("...and lets the listed one through", (await agent.title()) === "agent page");
 
