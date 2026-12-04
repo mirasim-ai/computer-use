@@ -8,6 +8,7 @@ import type { ScopedShot, ShotScope, Snapshot } from "../types.ts";
 import { SurfaceUnreadableError } from "../types.ts";
 import { WindowsDriverTargets, type WindowRow } from "./driver-targets.ts";
 import { buildElements, windowText, type UiaTree } from "./elements.ts";
+import { SHOT_MAX_LONG_SIDE } from "./shot-scale.ts";
 import { UiaRequestError } from "./uia-client.ts";
 
 /**
@@ -28,7 +29,7 @@ export abstract class WindowsDriverRead extends WindowsDriverTargets {
 
   protected async snapshot(): Promise<Snapshot> {
     const { row, tree } = await this.walk();
-    const { elements, offscreen, refs, capped } = buildElements(tree);
+    const { elements, offscreen, refs, capped } = buildElements(tree, this.pictureScale(tree.frame));
     this.refTargets = refs;
     if (row.minimized) this.pendingNote = `"${row.title}" is minimized — desktop actions restore it; background actions never do. Some apps (UWP/XAML) expose no usable controls while minimized`;
     else if (tree.dialogs?.length) {
@@ -53,9 +54,12 @@ export abstract class WindowsDriverRead extends WindowsDriverTargets {
   async screenshot(): Promise<Buffer> {
     const row = await this.authorized();
     try {
-      const shot = await this.call<{ png: string; x: number; y: number; width: number; height: number }>("shot", { hwnd: row.hwnd });
+      const shot = await this.call<{ png: string; x: number; y: number; width: number; height: number; pixelWidth?: number }>(
+        "shot", { hwnd: row.hwnd, maxLongSide: SHOT_MAX_LONG_SIDE });
       this.frame = { x: shot.x, y: shot.y, w: shot.width, h: shot.height };
       this.fullShotFrame = this.frame;
+      // A helper that predates `maxLongSide` ignores it and says nothing of the picture's size.
+      this.nativeShots = shot.pixelWidth === undefined;
       return Buffer.from(shot.png, "base64");
     } catch (e) {
       if (e instanceof UiaRequestError && e.code === "minimized") throw new SurfaceUnreadableError(`"${row.title}" is minimized, so it has no pixels to capture until it is restored (activate)`);
@@ -78,6 +82,10 @@ export abstract class WindowsDriverRead extends WindowsDriverTargets {
     }
     const row = await this.authorized();
     const key = scope.ref ? this.target(scope.ref).key : undefined;
+    // A region is given in pixels of the full screenshot; the helper crops physical pixels.
+    const k = this.pictureScale(this.fullShotFrame);
+    const region = scope.region && { x: scope.region.x * k.x, y: scope.region.y * k.y,
+      width: scope.region.width * k.x, height: scope.region.height * k.y };
     let shot: {
       png: string; x: number; y: number; width: number; height: number;
       region: { x: number; y: number; width: number; height: number };
@@ -85,14 +93,15 @@ export abstract class WindowsDriverRead extends WindowsDriverTargets {
     };
     try {
       shot = await this.call("shotscoped", { hwnd: row.hwnd,
-        ...(key ? { key, padding: scope.padding ?? 0 } : { region: scope.region, frame: this.fullShotFrame }),
+        ...(key ? { key, padding: scope.padding ?? 0 } : { region, frame: this.fullShotFrame }),
       });
     } catch (e) {
       if (e instanceof UiaRequestError && e.code === "minimized") throw new SurfaceUnreadableError(`"${row.title}" is minimized, so it has no pixels to capture until it is restored (activate)`);
       throw e;
     }
-    // Crops never replace the full-window frame used by point actions. UIA and PNG both use
-    // physical pixels at every Windows display scale; no logical-pixel conversion is needed.
+    // Crops never replace the full-window frame used by point actions. A crop keeps native detail:
+    // its pixels are physical (UIA and the capture agree at every display scale), and the full
+    // screenshot's are those shrunk by `k` (shot-scale.ts), so a crop pixel maps back through it.
     const full = this.fullShotFrame;
     const canMap = !!full && full.x === shot.x && full.y === shot.y && full.w === shot.width && full.h === shot.height;
     return {
@@ -104,7 +113,7 @@ export abstract class WindowsDriverRead extends WindowsDriverTargets {
         target: { pid: row.pid, windowId: row.hwnd },
         window: { x: shot.x, y: shot.y, width: shot.width, height: shot.height },
         region: shot.region, units: "window-pixels", pointsPerPixel: { x: 1, y: 1 },
-        toFullScreenshot: canMap ? { origin: { x: shot.region.x, y: shot.region.y }, scale: { x: 1, y: 1 } } : null,
+        toFullScreenshot: canMap ? { origin: { x: shot.region.x / k.x, y: shot.region.y / k.y }, scale: { x: 1 / k.x, y: 1 / k.y } } : null,
         captureBackend: shot.method,
       },
     };

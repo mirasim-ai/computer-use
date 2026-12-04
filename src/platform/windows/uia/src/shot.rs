@@ -12,17 +12,22 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS};
 use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, IsIconic, IsWindowVisible};
 
-use crate::{fail, uia::Engine, win, Fail, Reply};
+use crate::{fail, shrink, uia::Engine, win, Fail, Reply};
 
 const PW_RENDERFULLCONTENT: u32 = 2;
 const MAX_PIXELS: i64 = 32 * 1024 * 1024;
 
-pub fn window(h: isize) -> Reply {
+/// The whole window, its long side held to `max_long_side` (0: native size; see shrink.rs).
+/// `width`/`height` stay the frame's physical size; `pixelWidth`/`pixelHeight` are the picture's.
+pub fn window(h: isize, max_long_side: u32) -> Reply {
     let frame = capture_frame(h)?;
     let (bgra, method) = pixels(h, frame)?;
     let (fw, fh) = (frame.right - frame.left, frame.bottom - frame.top);
-    let png = encode_png(&bgra, fw as u32, fh as u32)?;
-    Ok(json!({ "png": base64(&png), "width": fw, "height": fh, "x": frame.left, "y": frame.top, "method": method }))
+    let (pw, ph) = shrink::fit(fw, fh, max_long_side);
+    let bgra = if (pw, ph) == (fw, fh) { bgra } else { shrink::downscale(&bgra, fw, fh, pw, ph) };
+    let png = encode_png(&bgra, pw as u32, ph as u32)?;
+    Ok(json!({ "png": base64(&png), "width": fw, "height": fh, "x": frame.left, "y": frame.top,
+        "pixelWidth": pw, "pixelHeight": ph, "method": method }))
 }
 
 /// Detail uses the same bound-window capture and backend as a full screenshot, without activation.

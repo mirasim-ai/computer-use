@@ -11,6 +11,7 @@ import { SurfaceGoneError, SurfaceUnreadableError } from "../types.ts";
 import { AppRefused, isSharedFrameHost, type WindowsAppGate } from "./app-gate.ts";
 import type { RefTarget } from "./elements.ts";
 import type { UiaTransport } from "./uia-client.ts";
+import { NATIVE_SCALE, shotScale } from "./shot-scale.ts";
 
 export interface WindowRow {
   hwnd: number;
@@ -41,6 +42,9 @@ export abstract class WindowsDriverTargets extends ComputerUseDriver {
   protected frame: Frame | null = null;
   /** Separate from walks: region coordinates refer to the last FULL screenshot. */
   protected fullShotFrame: Frame | null = null;
+  /** The helper sent a full screenshot at native size (one from before `maxLongSide`): its
+   *  pictures are physical pixels, so points map 1:1 (@see pictureScale). */
+  protected nativeShots = false;
   protected refTargets = new Map<string, RefTarget>();
   protected pendingNote: string | null = null;
   /** Our last action left this app in front, at this time (`takenOver`, driver-yield.ts). */
@@ -127,6 +131,12 @@ export abstract class WindowsDriverTargets extends ComputerUseDriver {
    *  must go through {@link focusTarget}, which is where the user is asked. */
   override endCall(): void {
     this.gate.endCall();
+  }
+
+  /** Physical pixels per pixel of the picture the model sees of a window this size — the unit
+   *  of every screenshot point, region and listed rect (@see shot-scale.ts). */
+  protected pictureScale(frame: Frame | null): { x: number; y: number } {
+    return frame && !this.nativeShots ? shotScale(frame) : NATIVE_SCALE;
   }
 
   private bind(row: WindowRow): void {
