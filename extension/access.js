@@ -6,7 +6,7 @@
  * older one). The relay asks this module before it lists a tab, attaches one, runs a command or
  * forwards an event (relay.js), and the tab group says which tabs are in scope (group.js).
  *
- *  - **scope** — `group` (the default): tabs in the mirasim group, tabs the agent opened and
+ *  - **scope** — `group` (the default): tabs in the Mira group, tabs the agent opened and
  *    the popups of those; `all`: every tab, as before 0.1.3; `ask`: every tab is listed, and the
  *    first attach of one outside the group waits for the user's yes in a small window.
  *  - **site rules** — a block list, and an optional allow-only list, both of host names that
@@ -224,23 +224,23 @@ export function refusal(reason, { tabId, url } = {}) {
   const host = hostOf(url) ?? url ?? "this site";
   switch (reason) {
     case "site-blocked":
-      return `${host} is blocked by the user's Mirasim site rules; the agent cannot open or read it.`;
+      return `${host} is blocked by the user's Mira site rules; the agent cannot open or read it.`;
     case "site-not-allowed":
-      return `${host} is not on the user's Mirasim allow list; the agent can only use the sites on it.`;
+      return `${host} is not on the user's Mira allow list; the agent can only use the sites on it.`;
     case "out-of-scope":
-      return `Tab ${tabId} is not one the user handed to the agent. Ask them to click the Mirasim toolbar icon on that tab to hand it over, or open a tab of your own.`;
+      return `Tab ${tabId} is not one the user handed to the agent. Ask them to click the Mira toolbar icon on that tab to hand it over, or open a tab of your own.`;
     case "ask-pending":
-      return `Waiting for the user to allow tab ${tabId} in the Mirasim prompt; try again once they answer.`;
+      return `Waiting for the user to allow tab ${tabId} in the Mira prompt; try again once they answer.`;
     case "declined":
       return `The user declined to let the agent use tab ${tabId}.`;
     case "paused":
-      return "The user paused the agent from the Mirasim extension; wait until they resume it.";
+      return "The user paused the agent from the Mira extension; wait until they resume it.";
     case "clear-cookies":
       return "Clearing every browser cookie is refused while the user limits what the agent can reach.";
     case "cookie-site":
-      return `Cookies of ${host} are off limits under the user's Mirasim site rules.`;
+      return `Cookies of ${host} are off limits under the user's Mira site rules.`;
     default:
-      return "Refused by the user's Mirasim access settings.";
+      return "Refused by the user's Mira access settings.";
   }
 }
 

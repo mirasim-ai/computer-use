@@ -25,7 +25,7 @@ Claude Code, Codex를 비롯한 모든 MCP 에이전트를 위한 컴퓨터 사�
 - **클릭은 사용자의 마우스가 닿을 곳에 닿습니다.** 다른 레이어 아래에 있는 컨트롤을 클릭하면,
   사용자라면 클릭할 수 없었을 컨트롤에 그대로 닿는 대신 실패하고 가로막는 레이어의 이름을 알려
   줍니다(«fixed bar at the top of the viewport», 뷰포트 상단에 고정된 바).
-- **사용자 자신의 브라우저와 데스크톱을 조작합니다.** Mirasim 확장 프로그램을 통해 사용자가
+- **사용자 자신의 브라우저와 데스크톱을 조작합니다.** Mira 확장 프로그램을 통해 사용자가
   로그인해 둔 Chrome을, 네이티브 macOS 앱은 마우스와 키보드를 빼앗지 않고 백그라운드에서,
   Electron 앱은 디버깅 포트를 통해 조작합니다.
 
@@ -58,7 +58,7 @@ codex mcp add mirasim-cu -- npx -y @mirasim/computer-use mcp    # Codex
 | 모델이 읽는 것 | 텍스트로 된 접근성 트리; 요청 시 스크린샷 | 텍스트로 된 접근성 스냅샷; 비전은 옵트인 | Python 코드가 출력한 내용과 스크린샷 | 스크린샷과 픽셀 좌표 | 스크린샷; 그 밖에는 문서화되지 않음 |
 | 한 번의 호출로 여러 단계 | 예: 스크립트로, 단계마다 보고 | 동작당 도구 하나; `browser_run_code_unsafe`로 Playwright 스크립트 실행 | 예: `browser_exec`로 Python 실행 | 한 턴에 여러 동작(배치), 동작마다 도구 호출 하나 | 문서화되지 않음 |
 | 가려진 컨트롤 클릭 | 실패하고 가리는 레이어의 이름을 알려 줌 | 요소가 클릭을 받을 수 있을 때까지 기다리고, 끝내 받지 못하면 시간 초과 | 문서화되지 않음 | 문서화되지 않음 | 문서화되지 않음 |
-| 로그인된 내 브라우저 | Mirasim 확장 프로그램 | Playwright 확장 프로그램(Chrome, Edge) 또는 CDP 엔드포인트 | 원격 디버깅을 통해 실행 중인 Chrome | Claude in Chrome 확장 프로그램 | ChatGPT 확장 프로그램 |
+| 로그인된 내 브라우저 | Mira 확장 프로그램 | Playwright 확장 프로그램(Chrome, Edge) 또는 CDP 엔드포인트 | 원격 디버깅을 통해 실행 중인 Chrome | Claude in Chrome 확장 프로그램 | ChatGPT 확장 프로그램 |
 | 네이티브 데스크톱 앱 | macOS, 백그라운드에서 | 아니요 | 아니요(별도의 실험적 macOS 프로젝트) | VM이나 컨테이너 안의 모든 앱; Claude Code에서는 macOS(프리뷰) | macOS(백그라운드)와 Windows |
 | Electron 앱 | 예, 디버깅 포트를 통해 | MCP 서버에서는 지원하지 않음 | 문서화되지 않음 | Claude Code에서 화면 제어를 통해 | 문서화되지 않음 |
 | DevBrowse Bench v1 | 시간 −26%, 모델 요청 −45% | 실행하지 않음 | 실행하지 않음 | 실행하지 않음 | 기준선 |

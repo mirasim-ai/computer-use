@@ -53,7 +53,7 @@ its own (installed Google Chrome is required), keeping its profile under
 ### Your own browser
 
 To drive the browser you are signed into instead, install the
-[Mirasim extension](https://chromewebstore.google.com/detail/mirasim/khflooofmndpmafhofjdcpjfgnlpikhg)
+[Mira extension](https://chromewebstore.google.com/detail/mirasim/khflooofmndpmafhofjdcpjfgnlpikhg)
 and add `-e COMPUTER_USE_BROWSER=extension` (`--env COMPUTER_USE_BROWSER=extension` with
 `codex mcp add`, which has no `-e`):
 

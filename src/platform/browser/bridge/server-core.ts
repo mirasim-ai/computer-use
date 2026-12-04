@@ -3,7 +3,7 @@
  * Version 2.0; modified by MIRASIM, INC. See LICENSE and NOTICE.
  *
  * The mirasim browser bridge — a local CDP endpoint whose backend is the user's OWN running
- * browser, reached through the mirasim bridge extension.
+ * browser, reached through the Mira extension.
  *
  * To a client this is a standard DevTools endpoint (`/json/version`, `connectOverCDP`), so
  * computer-use needs only `COMPUTER_USE_CDP_URL=<cdpUrl>` and no bridge-specific code. The
@@ -137,14 +137,14 @@ export abstract class BridgeServerCore {
     this.version = options.version ?? null;
     this.onShutdown = options.onShutdown ?? null;
     this.model = new BridgeModel((method, params) => {
-      if (this.updates.reloading) throw new Error('The Mirasim extension is reloading; reconnect before continuing.');
+      if (this.updates.reloading) throw new Error('The Mira extension is reloading; reconnect before continuing.');
       if (!this.extension) throw new Error("Bridge extension not connected");
       return this.extension.send(method, params);
     }, this.log);
     this.updates = new ExtensionUpdates({ version: MINIMUM_EXTENSION_VERSION },
       () => !this.extension || this.model.clientCount() > 0 || this.activeOperations > 0 || this.extension.pendingCount > 0,
       async () => {
-        if (!this.extension) throw new Error('The Mirasim extension disconnected before reloading.');
+        if (!this.extension) throw new Error('The Mira extension disconnected before reloading.');
         return await this.extension.send('bridge.reload', []);
       });
     this.port = options.port ?? 0;
@@ -264,7 +264,7 @@ export abstract class BridgeServerCore {
         let timer: NodeJS.Timeout | undefined;
         const timeout = new Promise<never>((_, reject) => {
           timer = setTimeout(
-            () => reject(new Error("The mirasim bridge extension did not connect — is it installed and enabled in your browser?")),
+            () => reject(new Error("The Mira extension did not connect — is it installed and enabled in your browser?")),
             EXTENSION_WAIT_MS,
           );
           timer.unref?.();
@@ -308,7 +308,7 @@ export abstract class BridgeServerCore {
 
   /** Keep an operation busy until its last asynchronous command, even if its socket closed. */
   protected async runOperation<T>(operation: () => Promise<T>): Promise<T> {
-    if (this.updates.reloading) throw new Error('The Mirasim extension is reloading; reconnect before continuing.');
+    if (this.updates.reloading) throw new Error('The Mira extension is reloading; reconnect before continuing.');
     this.activeOperations += 1;
     try { return await operation(); }
     finally { this.activeOperations -= 1; }

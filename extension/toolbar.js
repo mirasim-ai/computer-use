@@ -2,14 +2,14 @@
  * The toolbar icon, per tab: what a click does, and what the badge and tooltip say.
  *
  *  - On a tab the agent could use but has not been handed, a click hands it over (the tab joins
- *    the mirasim group of its window, group.js `addToMirasimGroup`). Chrome only fires
+ *    the Mira group of its window, group.js `addToMirasimGroup`). Chrome only fires
  *    `action.onClicked` for a tab with no popup, so those tabs get an empty popup.
  *  - Everywhere else — a tab already handed over, a browser page, a blocked site — a click opens
  *    the panel (panel.html), where the user can take a tab back. One click never takes a tab
  *    away from the agent mid-task.
  *
  * The icon says whether the agent may use the tab at all, as Playwriter's does: in colour on a
- * tab handed over (in the mirasim group, or one the agent opened), greyed out everywhere else —
+ * tab handed over (in the Mira group, or one the agent opened), greyed out everywhere else —
  * so a tab in the group reads differently from one outside it even while the agent is idle.
  * Badges add what the colour cannot: ✓ the agent holds this tab right now; × a site rule blocks
  * it; II the agent is paused; "new" until the panel has been opened once (0.1.3 changed what
@@ -18,7 +18,7 @@
  */
 
 import { PANEL_SEEN_KEY } from "./access.js";
-import { GROUP_TITLE, addToMirasimGroup, isNonDebuggableUrl } from "./group.js";
+import { addToMirasimGroup, isMirasimGroup, isNonDebuggableUrl } from "./group.js";
 import { debugLog } from "./relay.js";
 
 const PANEL = "panel.html";
@@ -122,8 +122,7 @@ export class Toolbar {
   /** Where a tab stands, for the toolbar and the panel alike. */
   async stateOf(tab) {
     const group = this._activeGroup();
-    const handedOver = tab.groupId !== undefined && tab.groupId >= 0
-      && (await chrome.tabGroups.get(tab.groupId).catch(() => null))?.title === GROUP_TITLE;
+    const handedOver = await isMirasimGroup(tab.groupId);
     return {
       connected: !!group,
       agents: !!group?.isAgentTab(tab.id),

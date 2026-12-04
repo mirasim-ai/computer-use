@@ -19,7 +19,7 @@ a session.
 
 | Connection | What it is | Use it when |
 |---|---|---|
-| `extension` | the user's own Chrome, through the Mirasim extension | the task needs the user's logins, a page they already have open, or they want to watch in their browser |
+| `extension` | the user's own Chrome, through the Mira extension | the task needs the user's logins, a page they already have open, or they want to watch in their browser |
 | `managed` | a separate Chrome with its own profile ("independent browser" in Mirasim); its logins persist between sessions | the task needs no account of the user's, or should stay out of their tabs (testing a page you built, scraping public pages); parallel work (`profile` slots in Mirasim) |
 | `embedded` | browser pages inside the Mirasim workbench (Mirasim desktop only) | the user wants to see the page next to the conversation |
 
@@ -38,11 +38,11 @@ a session.
 ## A tab you cannot see
 
 In extension mode the user decides what you may reach (the extension's panel). The default is
-"only the Mirasim group": you see the tabs you opened and the tabs they handed over, nothing else.
+"only the Mira group": you see the tabs you opened and the tabs they handed over, nothing else.
 
 - When the page the user means is not in `computer.surfaces()`, do not hunt for it, guess an id,
   or reopen its URL in a new tab (that loses its state and its place). Ask the user to click the
-  Mirasim toolbar icon on that tab — it joins the `mirasim` tab group — then list surfaces again.
+  Mira toolbar icon on that tab — it joins the `Mira` tab group — then list surfaces again.
   The icon is in colour on tabs you may use and grey on the rest, which helps them check.
 - A refusal that says the user **paused** the agent: stop, tell them, and wait for them to resume.
   Do not retry in a loop.

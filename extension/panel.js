@@ -1,5 +1,5 @@
 /**
- * The panel: the toolbar popup on a tab already handed over (or one Mirasim cannot use), and
+ * The panel: the toolbar popup on a tab already handed over (or one Mira cannot use), and
  * the options page (right-click the icon → Options). Shows where the connection and this tab
  * stand, and edits the access settings — which the worker enforces (access.js); this page only
  * asks it (background.js `_onPageMessage`).

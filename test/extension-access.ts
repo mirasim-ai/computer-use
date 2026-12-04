@@ -2,7 +2,7 @@
  * What the user lets the agent reach, enforced by the extension (extension/access.js), end to end
  * against a real Chromium with the extension loaded and the bridge in front of it:
  *
- *  - the default scope lists only the mirasim group and the agent's own tabs: a user's tab is
+ *  - the default scope lists only the Mira group and the agent's own tabs: a user's tab is
  *    invisible until handed over (joining the group), and taken back (leaving it) it is detached
  *    and unlisted again; the toolbar click is a hand-over only where there is something to hand;
  *  - the site rules: a blocked site is neither opened, navigated to nor read, an iframe from it
@@ -53,6 +53,7 @@ async function main() {
     "/third": "<title>third user page</title>",
     "/cookie": "<title>cookie</title><script>document.cookie = 'mark=' + location.hostname + '; max-age=3600; path=/'</script>",
     "/secret": "<title>secret</title><h1 id=s>SECRET</h1>",
+    "/legacy": "<title>previously handed over</title>",
   });
   // Two sites on one server: 127.0.0.1 is the agent's, localhost plays the bank.
   const url = (path: string) => pages.url(path);
@@ -83,9 +84,9 @@ async function main() {
   const debuggerOn = (tabId: number) =>
     ext(`chrome.debugger.getTargets().then((ts) => ts.some((t) => t.tabId === ${tabId} && t.attached))`) as Promise<boolean>;
   const intoGroup = (tabId: number) => ext(`(async () => {
-    const [g] = await chrome.tabGroups.query({ title: "mirasim" });
+    const [g] = await chrome.tabGroups.query({ title: "Mira" });
     if (g) await chrome.tabs.group({ groupId: g.id, tabIds: [${tabId}] });
-    else { const id = await chrome.tabs.group({ tabIds: [${tabId}] }); await chrome.tabGroups.update(id, { title: "mirasim" }); }
+    else { const id = await chrome.tabs.group({ tabIds: [${tabId}] }); await chrome.tabGroups.update(id, { title: "Mira" }); }
     return true;
   })()`);
   const popupOf = (tabId: number) => ext(`chrome.action.getPopup({ tabId: ${tabId} })`) as Promise<string>;
@@ -98,7 +99,21 @@ async function main() {
   try {
     await setAccess(raw, {}); // the defaults, as a fresh install (or an upgrade) has them
     const userId = await userTab(url("/user"));
+    const legacyTabId = await userTab(url("/legacy"));
+    const legacyGroupId = await ext(`(async () => {
+      const id = await chrome.tabs.group({ tabIds: [${legacyTabId}] });
+      await chrome.tabGroups.update(id, { title: "mirasim", color: "cyan", collapsed: true });
+      return id;
+    })()`) as number;
     await server.ensureExtension();
+    const migrated = await ext(`(async () => {
+      const group = await chrome.tabGroups.get(${legacyGroupId});
+      const tab = await chrome.tabs.get(${legacyTabId});
+      return group.title === "Mira" && group.color === "cyan" && group.collapsed && tab.groupId === group.id;
+    })()`);
+    check("a legacy group is renamed in place with its tabs and appearance intact", migrated === true);
+    check("a tab handed over before the rename remains listed in group scope", (await listed()).some((t) => t.url === url("/legacy")));
+    await ext(`chrome.tabs.remove(${legacyTabId}).then(() => true)`);
     browser = await chromium.connectOverCDP(server.cdpUrl());
     const ctx = browser.contexts()[0]!;
 
@@ -173,12 +188,12 @@ async function main() {
     await setAccess(raw, { blocked: ["localhost"] });
     await sleep(300);
     const goBank = await refusal(() => agent.goto(bank("/secret")));
-    check("navigating to a blocked site is refused with the reason", goBank.includes("blocked by the user's Mirasim site rules"), goBank.slice(0, 160));
+    check("navigating to a blocked site is refused with the reason", goBank.includes("blocked by the user's Mira site rules"), goBank.slice(0, 160));
     const newBank = await refusal(async () => {
       const p = await ctx.newPage();
       await p.goto(bank("/secret"));
     });
-    check("...and so is opening it in a new tab", newBank.includes("blocked by the user's Mirasim site rules"), newBank.slice(0, 160));
+    check("...and so is opening it in a new tab", newBank.includes("blocked by the user's Mira site rules"), newBank.slice(0, 160));
 
     // A link the page follows is not a command to refuse: the tab is taken away as it lands.
     const linker = await ctx.newPage();
@@ -229,7 +244,7 @@ async function main() {
     await setAccess(raw, { allowOnly: true, allowed: ["127.0.0.1"] });
     await sleep(300);
     const offList = await refusal(() => agent.goto(bank("/agent")));
-    check("allow-only refuses a site off the list", offList.includes("not on the user's Mirasim allow list"), offList.slice(0, 160));
+    check("allow-only refuses a site off the list", offList.includes("not on the user's Mira allow list"), offList.slice(0, 160));
     await agent.goto(url("/agent"));
     check("...and lets the listed one through", (await agent.title()) === "agent page");
 
@@ -302,7 +317,7 @@ async function main() {
       check("the driver lists no tab the user kept back", !titles.includes("user page"), JSON.stringify(titles));
       const miss = driver.explainMiss("user page") ?? "";
       check("...and a miss says why and how to get it handed over",
-        miss.includes("Mirasim toolbar icon") && miss.includes("blocked in Mirasim"), miss.slice(0, 200));
+        miss.includes("Mira toolbar icon") && miss.includes("blocked in Mira"), miss.slice(0, 200));
       await driver.perform("open_url", { url: url("/agent") });
       await setPaused(true);
       await sleep(300);

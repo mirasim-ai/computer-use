@@ -4,7 +4,7 @@
  *  - the bridge's HTTP façade + WS relay serve a standard CDP endpoint that
  *    `chromium.connectOverCDP` accepts with no bridge-specific client code;
  *  - the extension executes the relay's chrome.* commands, and every agent tab
- *    lands in ONE "mirasim" tab group of the (simulated) user browser;
+ *    lands in ONE "Mira" tab group of the (simulated) user browser;
  *  - tabs OUTSIDE the group ARE visible to bridge clients, and the group
  *    says whose each tab is: the driver lists the user's too, marked `own: false`,
  *    and refuses to close them;
@@ -120,7 +120,7 @@ async function main() {
     const atConnect = await evalInExtension(
       rawCdp,
       `(async () => {
-        const groups = await chrome.tabGroups.query({ title: "mirasim" });
+        const groups = await chrome.tabGroups.query({ title: "Mira" });
         const tabs = groups.length ? await chrome.tabs.query({ groupId: groups[0].id }) : [];
         return { groups: groups.length, tabs: tabs.length };
       })()`,
@@ -236,12 +236,12 @@ async function main() {
     const group = await evalInExtension(
       rawCdp!,
       `(async () => {
-        const groups = await chrome.tabGroups.query({ title: "mirasim" });
+        const groups = await chrome.tabGroups.query({ title: "Mira" });
         const tabs = groups.length ? await chrome.tabs.query({ groupId: groups[0].id }) : [];
         return { groups: groups.length, color: groups[0]?.color ?? null, urls: tabs.map((t) => t.url) };
       })()`,
     );
-    check("exactly one mirasim tab group exists", group.groups === 1, JSON.stringify(group));
+    check("exactly one Mira tab group exists", group.groups === 1, JSON.stringify(group));
     check("the driven page lives in the group", group.urls.includes(PAGE_URL), JSON.stringify(group.urls));
     check("the group holds no blank tab nobody asked for", !group.urls.includes("about:blank"), JSON.stringify(group.urls));
 
@@ -265,7 +265,7 @@ async function main() {
     await userPopup.waitForLoadState();
     await sleep(800);
     const popupGrouped = await evalInExtension(rawCdp!, `(async () => {
-      const groups = await chrome.tabGroups.query({ title: "mirasim" });
+      const groups = await chrome.tabGroups.query({ title: "Mira" });
       const tabs = groups.length ? await chrome.tabs.query({ groupId: groups[0].id }) : [];
       return tabs.some((t) => t.url === ${JSON.stringify(pages.url("/popup"))});
     })()`);
@@ -280,7 +280,7 @@ async function main() {
     await agentPopup.waitForLoadState();
     await sleep(800);
     const agentPopupGrouped = await evalInExtension(rawCdp!, `(async () => {
-      const groups = await chrome.tabGroups.query({ title: "mirasim" });
+      const groups = await chrome.tabGroups.query({ title: "Mira" });
       const tabs = groups.length ? await chrome.tabs.query({ groupId: groups[0].id }) : [];
       return tabs.some((t) => t.url === ${JSON.stringify(pages.url("/popup?agent"))});
     })()`);
@@ -623,7 +623,7 @@ async function main() {
     const granted = await evalInExtension(
       rawCdp!,
       `(async () => {
-        const groups = await chrome.tabGroups.query({ title: "mirasim" });
+        const groups = await chrome.tabGroups.query({ title: "Mira" });
         const tab = await chrome.tabs.create({ url: "${OUTSIDE_URL}", active: false });
         await chrome.tabs.group({ groupId: groups[0].id, tabIds: [tab.id] });
         return tab.id;
@@ -695,7 +695,7 @@ async function main() {
     // And acting on a listed row: an unattached tab is listed with a `mirasim-tab-<n>` stand-in
     // id, which every command that takes a targetId must accept.
     const spares = (await evalInExtension(rawCdp!, `(async () => {
-        const groups = await chrome.tabGroups.query({ title: "mirasim" });
+        const groups = await chrome.tabGroups.query({ title: "Mira" });
         const a = await chrome.tabs.create({ url: "${OUTSIDE_URL}", active: false });
         const b = await chrome.tabs.create({ url: "${OUTSIDE_URL}", active: false });
         await chrome.tabs.group({ groupId: groups[0].id, tabIds: [a.id, b.id] });
@@ -727,25 +727,25 @@ async function main() {
     // would make every later join fail silently and the agent drive tabs OUTSIDE the group —
     // this mode's ownership boundary.
     await evalInExtension(rawCdp!, `(async () => {
-      const groups = await chrome.tabGroups.query({ title: "mirasim" });
+      const groups = await chrome.tabGroups.query({ title: "Mira" });
       if (!groups.length) return 0;
       const tabs = await chrome.tabs.query({ groupId: groups[0].id });
       await chrome.tabs.remove(tabs.map((t) => t.id));
       return tabs.length;
     })()`);
     await sleep(600);
-    const emptied = await evalInExtension(rawCdp!, `chrome.tabGroups.query({ title: "mirasim" }).then((g) => g.length)`);
+    const emptied = await evalInExtension(rawCdp!, `chrome.tabGroups.query({ title: "Mira" }).then((g) => g.length)`);
     check("the group is gone once its last tab closed", emptied === 0, `${emptied} group(s)`);
 
     const raw3 = await RawCdp.connect(server.cdpUrl());
     await raw3.send("Target.createTarget", { url: OUTSIDE_URL });
     await sleep(900);
     const regrouped = await evalInExtension(rawCdp!, `(async () => {
-      const groups = await chrome.tabGroups.query({ title: "mirasim" });
+      const groups = await chrome.tabGroups.query({ title: "Mira" });
       if (!groups.length) return 0;
       return (await chrome.tabs.query({ groupId: groups[0].id })).length;
     })()`);
-    check("a tab opened afterwards lands in a fresh mirasim group", regrouped >= 1, `${regrouped} tab(s) grouped`);
+    check("a tab opened afterwards lands in a fresh Mira group", regrouped >= 1, `${regrouped} tab(s) grouped`);
     raw3.close();
   } finally {
     rawCdp?.close();

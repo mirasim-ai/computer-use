@@ -89,8 +89,8 @@ const EXTENSION_STORE_URL = "https://chromewebstore.google.com/detail/mirasim/kh
  */
 export function msgBridgeExtensionGone(): string {
   return (
-    "The mirasim bridge extension is not connected, so this browser cannot be reached. Nothing you can do from here"
-    + ` fixes it and retrying will not help: ask the user to install or enable the Mirasim extension from the Chrome Web Store (${EXTENSION_STORE_URL})`
+    "The Mira extension is not connected, so this browser cannot be reached. Nothing you can do from here"
+    + ` fixes it and retrying will not help: ask the user to install or enable the Mira extension from the Chrome Web Store (${EXTENSION_STORE_URL})`
     + " and remove any older copy loaded unpacked at chrome://extensions, which no longer connects; then continue."
   );
 }
@@ -103,7 +103,7 @@ export function msgBridgeExtensionGone(): string {
  */
 export function msgBridgeExtensionElsewhere(owner: string): string {
   return (
-    `The Mirasim extension is connected to another program's browser bridge (${owner}), not to this one — it serves one`
+    `The Mira extension is connected to another program's browser bridge (${owner}), not to this one — it serves one`
     + " bridge at a time and that one comes first. Retrying will not help: ask the user to turn browser control off"
     + ` in that program (${owner}), then continue.`
   );
@@ -111,9 +111,9 @@ export function msgBridgeExtensionElsewhere(owner: string): string {
 
 export function msgBridgeJustStarted(): string {
   return (
-    "The browser bridge started moments ago and the Mirasim extension has not connected yet. An installed extension"
+    "The browser bridge started moments ago and the Mira extension has not connected yet. An installed extension"
     + " checks again within a minute; wait about a minute and retry once. If it still does not connect, ask the user"
-    + ` to install or enable the Mirasim extension from the Chrome Web Store (${EXTENSION_STORE_URL}).`
+    + ` to install or enable the Mira extension from the Chrome Web Store (${EXTENSION_STORE_URL}).`
   );
 }
 
@@ -261,13 +261,13 @@ export function userTabCloseRefusal(id: string): string {
 export function accessMissNote(access: { scope: string; siteRules: boolean }): string | null {
   const parts: string[] = [];
   if (access.scope === "group") {
-    parts.push("the user lets the agent see only the tabs it opened and the ones handed to it (the Mirasim tab group), "
-      + "so a page open in another tab is not listed — ask them to click the Mirasim toolbar icon on that tab to hand it over, then list surfaces again");
+    parts.push("the user lets the agent see only the tabs it opened and the ones handed to it (the Mira tab group), "
+      + "so a page open in another tab is not listed — ask them to click the Mira toolbar icon on that tab to hand it over, then list surfaces again");
   }
-  if (access.siteRules) parts.push("tabs on sites the user blocked in Mirasim are not listed either, and cannot be opened");
+  if (access.siteRules) parts.push("tabs on sites the user blocked in Mira are not listed either, and cannot be opened");
   return parts.length ? `mirasim-cu: ${parts.join("; ")}.` : null;
 }
 
 /** A command refused because the user paused the agent from the extension's panel. */
-export const PAUSED_BY_USER = "The user paused the agent from the Mirasim extension: every browser command is refused "
+export const PAUSED_BY_USER = "The user paused the agent from the Mira extension: every browser command is refused "
   + "until they resume it. Tell them, and wait for them to resume before trying again";

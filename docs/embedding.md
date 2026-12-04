@@ -34,7 +34,7 @@ host passes the same values as `ProfileOptions` instead; the table is the mappin
 | `COMPUTER_USE_MACOS_APPROVALS` | where computer-use keeps macOS "always allow" answers (`persist: "always"`) for a host that keeps none; default `<home>/macos-approvals.json`, `""` turns it off for a host that keeps its own |
 | `COMPUTER_USE_HOST_APPS` | apps this agent runs inside (macOS bundle ids, comma-separated): never listed, never driven — an observation of them would contain the session's own UI. Unset = none |
 | `COMPUTER_USE_ELECTRON_CDP_URL` | the Electron app's renderer debugging endpoint (port or full URL) |
-| `COMPUTER_USE_BROWSER` | `extension`: the user's own browser through the Mirasim extension; with no `COMPUTER_USE_CDP_URL` the session finds or starts the bridge itself (`<home>/bridge.json`). A host that supervises its own bridge passes its endpoint in `COMPUTER_USE_CDP_URL` instead |
+| `COMPUTER_USE_BROWSER` | `extension`: the user's own browser through the Mira extension; with no `COMPUTER_USE_CDP_URL` the session finds or starts the bridge itself (`<home>/bridge.json`). A host that supervises its own bridge passes its endpoint in `COMPUTER_USE_CDP_URL` instead |
 | `COMPUTER_USE_CDP_URL` / `COMPUTER_USE_CHROME` / `COMPUTER_USE_PROFILE_DIR` / `COMPUTER_USE_WINDOW` | browser settings (Managed-browser settings below) |
 | `COMPUTER_USE_TAB` | one durable tab in a SHARED browser instead of a browser of its own, so several sessions are several tabs of one Chrome: `name:<key>` (shares cookies with the other named tabs), `ctx:<key>` (its own isolated context: cookies and storage), or `reuse` (an exclusive browser continues its most recent tab). The tab is stamped by `window.name`, so a respawned child re-adopts it. On the managed browser a `name:` tab is opened by the session's first `openUrl` / `newTab`, on its page; until then the session holds none |
 | `COMPUTER_USE_SESSION` | the host's name for the session this process works for, the same in every child it starts for that session. The tabs the session opened (and the ids it knows them by) are kept under it beside the run directory, so a respawned child knows them as its own and can close them; without it only a `COMPUTER_USE_TAB` claim's key keeps them, and without either a respawned child sees them as the user's |
@@ -418,7 +418,7 @@ Chrome's own location and require the extension's `downloads` permission.
 
 ### Your own browser (extension)
 
-The [Mirasim extension](https://chromewebstore.google.com/detail/mirasim/khflooofmndpmafhofjdcpjfgnlpikhg)
+The [Mira extension](https://chromewebstore.google.com/detail/mirasim/khflooofmndpmafhofjdcpjfgnlpikhg)
 from the Chrome Web Store lets an agent drive the browser you are signed into, in a tab group of
 its own. Install the extension, then ask for it in the MCP server's environment — nothing else
 to set up:
@@ -436,12 +436,12 @@ a time, and the desktop app's comes first).
 
 Which tabs the agent may use is set in the extension, and the extension enforces it whichever
 bridge is connected. Click its toolbar icon on a tab to hand that tab over: it joins the
-`mirasim` tab group of its window. Clicking it on a tab already handed over, or right-clicking
+`Mira` tab group of its window. Clicking it on a tab already handed over, or right-clicking
 it → Options, opens the panel, which takes a tab back (as does dragging it out of the group:
 either detaches it at once), pauses the agent (every tab is let go of, and every command
 refused, until you resume), lists the refused requests, and sets:
 
-- **What the agent can reach.** *Only the Mirasim group* — the default from extension 0.1.3: the
+- **What the agent can reach.** *Only the Mira group* — the default from extension 0.1.3: the
   tabs you hand over, the agent's own tabs and the windows they open; your other tabs are not
   listed at all. *Ask me* lists every tab and asks, in a small window, before the agent uses one
   outside the group. *All tabs* is how earlier versions behaved.
