@@ -438,11 +438,11 @@ export class RelayConnection {
   }
 
   async _handleCommand(message) {
-    if (this._reloading) throw new Error("The Mirasim extension is reloading; reconnect before continuing.");
+    if (this._reloading) throw new Error("The Mira extension is reloading; reconnect before continuing.");
     if (message.method === "bridge.reload") {
       // The bridge also waits for all CDP clients, including clients between tool calls.
       // This last guard protects against commands or attachments that have not drained yet.
-      if (this._inflightCommands !== 1 || this._attachedTabs.size) throw new Error("The Mirasim extension is busy; finish the browser task before reloading.");
+      if (this._inflightCommands !== 1 || this._attachedTabs.size) throw new Error("The Mira extension is busy; finish the browser task before reloading.");
       this._reloading = true;
       setTimeout(() => chrome.runtime.reload(), 100); // send the receipt before closing the port
       return { scheduled: true };

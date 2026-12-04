@@ -57,7 +57,7 @@ export interface BrowserConfig {
    *  THAT browser, not a quietly launched managed Chrome. */
   readonly cdpStrict: boolean;
   /**
-   * `COMPUTER_USE_BROWSER=extension`: the user's own browser through the Mirasim extension, with
+   * `COMPUTER_USE_BROWSER=extension`: the user's own browser through the Mira extension, with
    * the bridge found or started by this session (`bridge/acquire-bridge.ts`) under {@link home}.
    * A named {@link cdpUrl} still wins — that is a host passing its own bridge down.
    */

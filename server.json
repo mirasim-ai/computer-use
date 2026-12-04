@@ -33,7 +33,7 @@
         },
         {
           "name": "COMPUTER_USE_BROWSER",
-          "description": "extension: drive your own signed-in Chrome through the Mirasim extension instead of a Chrome of its own",
+          "description": "extension: drive your own signed-in Chrome through the Mira extension instead of a Chrome of its own",
           "choices": ["extension"],
           "isRequired": false
         },

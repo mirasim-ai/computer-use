@@ -309,7 +309,7 @@ export class BridgeServer extends BridgeServerCore {
   }
 
   private attachCdpClient(ws: WebSocket): void {
-    if (this.updates.reloading) { ws.close(1013, 'The Mirasim extension is reloading'); return; }
+    if (this.updates.reloading) { ws.close(1013, 'The Mira extension is reloading'); return; }
     const client = this.model.addClient((message) => {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
     });

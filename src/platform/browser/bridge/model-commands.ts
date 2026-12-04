@@ -244,7 +244,7 @@ export abstract class BridgeModelCommands extends BridgeModelCore {
 
   /** This browser-side identity query does not attach or wake an unloaded renderer. */
   protected assertBrowserSession(expected: string): void {
-    if (!expected || !this.browserSession) throw new Error("Reload the Mirasim extension before restoring tabs: this connection has no browser-session identity.");
+    if (!expected || !this.browserSession) throw new Error("Reload the Mira extension before restoring tabs: this connection has no browser-session identity.");
     if (expected !== this.browserSession) throw new Error("The browser restarted; list tabs and bind the intended target again.");
   }
 
@@ -255,7 +255,7 @@ export abstract class BridgeModelCommands extends BridgeModelCore {
     let targets: Array<{ tabId?: number; id: string }>;
     try { targets = await this.sendToExtension("chrome.debugger.getTargets", []) as typeof targets; }
     catch (e) {
-      if (String(e).includes("Unknown method")) throw new Error("Reload the Mirasim extension to enable restoring unloaded tabs.");
+      if (String(e).includes("Unknown method")) throw new Error("Reload the Mira extension to enable restoring unloaded tabs.");
       throw e;
     }
     const target = targets.find((t) => t.tabId === tabId);
@@ -287,7 +287,7 @@ export abstract class BridgeModelCommands extends BridgeModelCore {
         catch (e) {
           const reason = e instanceof Error ? e.message : String(e);
           throw new Error(reason.includes("Unknown method")
-            ? "Reload the Mirasim extension to enable restoring unloaded tabs."
+            ? "Reload the Mira extension to enable restoring unloaded tabs."
             : `Could not restore tab ${tabId}: ${reason}`);
         }
         const deadline = Date.now() + 10_000;

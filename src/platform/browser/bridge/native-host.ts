@@ -125,7 +125,7 @@ export function installNativeHost(entry: NativeHostEntry, hostName = NATIVE_HOST
     throw new Error(`the host command must be absolute paths: ${JSON.stringify(entry.command)}`);
   }
   const ids = [...new Set(entry.extensionIds)];
-  if (!ids.length || ids.some((id) => !/^[a-p]{32}$/.test(id))) throw new Error("Invalid Mirasim extension identity.");
+  if (!ids.length || ids.some((id) => !/^[a-p]{32}$/.test(id))) throw new Error("Invalid Mira extension identity.");
   const record = `${JSON.stringify({ ...entry, extensionIds: ids }, null, 2)}\n`;
   writeIfChanged(path.join(nativeHostRoot(hostName), "hosts", `${entry.owner}.json`), record);
   return publish(hostName, readEntries(hostName), []);

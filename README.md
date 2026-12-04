@@ -26,7 +26,7 @@ call. The red and green marks are added for the video. [MP4](docs/media/demo.mp4
   and names the layer in the way («fixed bar at the top of the viewport»), instead of reaching
   the control a user could not click.
 - **Your own browser and your desktop.** It drives the Chrome you are signed into through the
-  Mirasim extension, native macOS apps in the background without taking your mouse and
+  Mira extension, native macOS apps in the background without taking your mouse and
   keyboard, and Electron apps over their debugging port.
 
 On [DevBrowse Bench v1](#benchmark) it took 26% less time and 45% fewer model requests than
@@ -58,7 +58,7 @@ What each project documents, read on 2026-11-18 (sources below the table).
 | What the model reads | Accessibility tree as text; screenshots on request | Accessibility snapshot as text; vision opt-in | What its Python prints, plus screenshots | Screenshots and pixel coordinates | Screenshots; more is not documented |
 | Many steps in one call | Yes: a script, each step reported | One tool per action; `browser_run_code_unsafe` runs a Playwright script | Yes: `browser_exec` runs Python | Several actions per turn (a batch), one tool call each | Not documented |
 | A click on a covered control | Fails and names the covering layer | Waits for the element to receive the click, and times out if it never does | Not documented | Not documented | Not documented |
-| Your signed-in browser | Mirasim extension | Playwright extension (Chrome, Edge) or a CDP endpoint | Running Chrome through remote debugging | Claude in Chrome extension | ChatGPT extension |
+| Your signed-in browser | Mira extension | Playwright extension (Chrome, Edge) or a CDP endpoint | Running Chrome through remote debugging | Claude in Chrome extension | ChatGPT extension |
 | Native desktop apps | macOS, in the background | No | No (a separate, experimental macOS project) | Any app in your VM or container; macOS in Claude Code (preview) | macOS (in the background) and Windows |
 | Electron apps | Yes, over the debugging port | Not in the MCP server | Not documented | Through screen control in Claude Code | Not documented |
 | DevBrowse Bench v1 | −26% time, −45% model requests | Not run | Not run | Not run | The baseline |

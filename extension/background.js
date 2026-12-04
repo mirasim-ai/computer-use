@@ -20,7 +20,7 @@
  */
 
 import { RelayConnection, debugLog } from "./relay.js";
-import { MirasimTabGroup, addToMirasimGroup } from "./group.js";
+import { MirasimTabGroup, addToMirasimGroup, findMiraGroups, renameLegacyGroups } from "./group.js";
 import { nativeTransport, webSocketTransport } from "./transport.js";
 import { AccessPolicy, PANEL_SEEN_KEY } from "./access.js";
 import { Toolbar } from "./toolbar.js";
@@ -112,7 +112,12 @@ class BridgeExtension {
       void this._connectNative();
     });
     chrome.runtime.onStartup.addListener(() => void this._connectNative());
-    chrome.runtime.onInstalled.addListener(() => void this._connectNative());
+    chrome.runtime.onInstalled.addListener(({ reason }) => {
+      if (reason === "update") {
+        void findMiraGroups().then(renameLegacyGroups).catch((error) => debugLog("tab group migration failed:", error));
+      }
+      void this._connectNative();
+    });
     // Worker start IS the reconnect trigger: eviction plus any event wakes us right back up.
     void this._connectNative();
   }
@@ -304,7 +309,7 @@ class BridgeExtension {
       const ws = new WebSocket(relayUrl);
       const timer = setTimeout(() => {
         ws.close();
-        reject(new Error("Timed out connecting to the mirasim bridge"));
+        reject(new Error("Timed out connecting to the Mira bridge"));
       }, CONNECT_TIMEOUT_MS);
       ws.onopen = () => {
         clearTimeout(timer);
@@ -312,7 +317,7 @@ class BridgeExtension {
       };
       ws.onerror = () => {
         clearTimeout(timer);
-        reject(new Error("Could not reach the mirasim bridge (is mirasim running?)"));
+        reject(new Error("Could not reach the Mira bridge (is Mira running?)"));
       };
     });
   }

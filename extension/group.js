@@ -2,9 +2,9 @@
  * Portions Copyright (c) Microsoft Corporation (Playwright), licensed under the Apache License,
  * Version 2.0; modified by MIRASIM, INC. See LICENSE and NOTICE.
  *
- * The mirasim tab group — which tabs the agent may use, inside the user's browser.
+ * The Mira tab group — which tabs the agent may use, inside the user's browser.
  *
- * Every Chrome tab group titled "mirasim" (one per window at most, by our hand) is the agent's
+ * Every Chrome tab group titled "Mira" (one per window at most, by our hand) is the agent's
  * side of the browser:
  *  - tabs the bridge creates (Target.createTarget) are pulled into the group;
  *  - the user hands a tab over by clicking the toolbar icon on it (toolbar.js) or dragging it
@@ -27,7 +27,8 @@
 import { debugLog } from "./relay.js";
 import { AccessError } from "./access.js";
 
-export const GROUP_TITLE = "mirasim";
+const GROUP_TITLE = "Mira";
+const LEGACY_GROUP_TITLE = "mirasim";
 const GROUP_COLOR = "cyan";
 /** Where the browser-session nonce lives — see {@link browserSessionId}. */
 const SESSION_KEY = "mirasim-browser-session";
@@ -73,7 +74,24 @@ export async function browserSessionId() {
 export async function isMirasimGroup(groupId) {
   if (groupId === undefined || groupId < 0) return false;
   const group = await chrome.tabGroups.get(groupId).catch(() => null);
-  return group?.title === GROUP_TITLE;
+  return isMiraGroupTitle(group?.title);
+}
+
+function isMiraGroupTitle(title) {
+  return title === GROUP_TITLE || title === LEGACY_GROUP_TITLE;
+}
+
+export async function findMiraGroups(query = {}) {
+  const groups = await chrome.tabGroups.query(query);
+  return [...groups.filter((group) => group.title === GROUP_TITLE),
+    ...groups.filter((group) => group.title === LEGACY_GROUP_TITLE)];
+}
+
+/** Rename durable groups in place. Both titles remain recognized if Chrome refuses the rename. */
+export async function renameLegacyGroups(groups) {
+  const legacy = groups.filter((group) => group.title === LEGACY_GROUP_TITLE);
+  await Promise.all(legacy.map((group) => chrome.tabGroups.update(group.id, { title: GROUP_TITLE })
+    .catch((error) => debugLog("tab group rename failed:", error))));
 }
 
 /** Chrome throws "user may be dragging a tab" mid-drag; retry until it clears. */
@@ -93,14 +111,14 @@ async function retryOnDrag(fn) {
 }
 
 /**
- * Hand a tab to the agent: into the mirasim group of ITS window, created there if missing — a
+ * Hand a tab to the agent: into the Mira group of ITS window, created there if missing — a
  * group in another window would move the user's tab across windows. Needs no connection: the
  * group is durable and the next connection adopts it.
  */
 export async function addToMirasimGroup(tabId) {
   const tab = await chrome.tabs.get(tabId);
   if (tab.groupId !== undefined && tab.groupId >= 0 && (await isMirasimGroup(tab.groupId))) return;
-  const [existing] = await chrome.tabGroups.query({ title: GROUP_TITLE, windowId: tab.windowId });
+  const [existing] = await findMiraGroups({ windowId: tab.windowId });
   await retryOnDrag(async () => {
     if (existing) {
       await chrome.tabs.group({ groupId: existing.id, tabIds: [tabId] });
@@ -109,6 +127,7 @@ export async function addToMirasimGroup(tabId) {
       await chrome.tabGroups.update(groupId, { color: GROUP_COLOR, title: GROUP_TITLE });
     }
   });
+  if (existing) await renameLegacyGroups([existing]);
 }
 
 export class MirasimTabGroup {
@@ -123,9 +142,9 @@ export class MirasimTabGroup {
   constructor(connection, policy) {
     this._connection = connection;
     this.policy = policy;
-    /** The group the agent's own new tabs join (the first mirasim group, else one we create). */
+    /** The group the agent's own new tabs join (the first Mira group, else one we create). */
     this._groupId = null;
-    /** Every mirasim group, in any window: membership in any of them is a hand-over. */
+    /** Every Mira group, in any window: membership in any of them is a hand-over. */
     this._groupIds = new Set();
     /** Cached group membership so hot-path checks stay synchronous. */
     this._groupTabIds = new Set();
@@ -353,7 +372,7 @@ export class MirasimTabGroup {
   // ─── the group and its tabs ──────────────────────────────────────────────
 
   /**
-   * Adopt the existing mirasim groups' tabs, and open NOTHING: a connect is not a request for a
+   * Adopt the existing Mira groups' tabs, and open NOTHING: a connect is not a request for a
    * page (the driver binds a listed tab or opens its own, platform/browser/tabs.ts
    * `claimSessionTab`), and a seeded blank tab would later count as the user's, unclosable. The
    * group comes back with the agent's first tab (`_addTabToGroup`). Ends with `didInitialize`,
@@ -365,7 +384,7 @@ export class MirasimTabGroup {
     this._connection.didConnect(await browserSessionId());
     await this.policy.ready;
     this._connection.reportAccess(this.accessSummary());
-    const groups = await chrome.tabGroups.query({ title: GROUP_TITLE });
+    const groups = await findMiraGroups();
     for (const group of groups) {
       this._groupIds.add(group.id);
       this._groupId ??= group.id;
@@ -376,6 +395,7 @@ export class MirasimTabGroup {
         this._connection.attachTab(tab);
       }
     }
+    await renameLegacyGroups(groups);
     // Everything else the browser has open, where the scope lists it: never grouped. Failures
     // are per tab and silent by design — an undebuggable page (chrome://, the Web Store) is
     // simply not a surface.
@@ -419,9 +439,9 @@ export class MirasimTabGroup {
     }
   }
 
-  /** A group got (or lost) the mirasim title: its tabs join (or leave) with it. */
+  /** A group got (or lost) a recognized title: its tabs join (or leave) with it. */
   async _onGroupUpdated(group) {
-    const ours = group.title === GROUP_TITLE;
+    const ours = isMiraGroupTitle(group.title);
     if (ours === this._groupIds.has(group.id)) return;
     if (ours) {
       this._groupIds.add(group.id);
