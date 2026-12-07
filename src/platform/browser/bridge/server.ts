@@ -51,7 +51,7 @@ const HANDSHAKE_TIMEOUT_MS = 30_000;
 /** Which host runs this bridge: the desktop app bundles it under Electron, `npx` runs it in Node. */
 function bridgeIdentity(): { name: string; version: string } {
   const version = ownVersion();
-  return { name: process.versions.electron ? "Mirasim" : "Computer Use", version: version === "0.0.0" ? "" : version };
+  return { name: process.versions.electron ? "Mira" : "Computer Use", version: version === "0.0.0" ? "" : version };
 }
 
 export class BridgeServer extends BridgeServerCore {
