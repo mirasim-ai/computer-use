@@ -25,7 +25,7 @@ export function msgAttachedDeadEnd(profileDir: string, why: string): string {
   return (
     `mirasim-cu: cannot take over this Chrome — ${why}.\n`
     + `This profile belongs to the user (${profileDir}), so it will not be force-closed.\n`
-    + `Quit Chrome (⌘Q) and retry.`
+    + (process.platform === "darwin" ? "Quit Chrome (⌘Q) and retry." : "Quit Chrome completely and retry.")
   );
 }
 
@@ -76,7 +76,7 @@ export const msgChromeRefusedAttach = (): string => "mirasim-cu: Chrome started 
 
 /** The only install the bridge admits (bridge/extension-id.ts). A literal, not imported: that
  *  module reads the extension's manifest from disk at load, and this one is loaded by every task. */
-const EXTENSION_STORE_URL = "https://chromewebstore.google.com/detail/mirasim/khflooofmndpmafhofjdcpjfgnlpikhg";
+const EXTENSION_STORE_URL = "https://chromewebstore.google.com/detail/mira/khflooofmndpmafhofjdcpjfgnlpikhg";
 
 /**
  * The bridge is up but the EXTENSION is not attached to it, so the browser is out of reach until

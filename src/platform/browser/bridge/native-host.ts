@@ -174,7 +174,7 @@ function publish(hostName: string, entries: NativeHostEntry[], dropped: string[]
   const ids = [...new Set(entries.flatMap((e) => e.extensionIds))];
   const manifest = `${JSON.stringify({
     name: hostName,
-    description: "Mirasim browser bridge (computer-use)",
+    description: "Mira browser bridge (computer-use)",
     path: wrapper,
     type: "stdio",
     allowed_origins: ids.map((id) => `chrome-extension://${id}/`),
