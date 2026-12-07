@@ -199,7 +199,10 @@ export class ElectronDriver extends ChromiumPageDriver {
     const cleared = targets ? await closeWedgedAuxTargets(this.cdpUrl, targets) : [];
     let browser: Browser;
     try {
-      browser = await chromium.connectOverCDP(this.cdpUrl, { timeout: ATTACH_TIMEOUT_MS });
+      browser = await chromium.connectOverCDP(this.cdpUrl, {
+        timeout: ATTACH_TIMEOUT_MS,
+        ...(isLoopback(this.cdpUrl) ? { isLocal: true } : {}),
+      });
       // Playwright pins light colours and no reduced motion on every window it attaches to: an
       // app that follows a dark system turned light for as long as the agent was attached.
       keepUserMedia(browser);

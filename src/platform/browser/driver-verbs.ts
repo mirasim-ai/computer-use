@@ -19,6 +19,7 @@ import { newBackgroundPage, opensAt, stampTab } from "./tabs.ts";
 import { detectInterference, overlaySensitive } from "./overlay-guard.ts";
 import { locateOnPage } from "../chromium/locate.ts";
 import { performUploadToRef, refuseMissingFiles } from "../chromium/actions.ts";
+import { applyChooserOutcome, CHOOSER_TRIGGER_KINDS } from "./file-chooser.ts";
 import { performRunJs } from "../chromium/run-js.ts";
 import { withPageCapture } from "../chromium/shot.ts";
 
@@ -134,11 +135,12 @@ export abstract class BrowserDriverVerbs extends BrowserDriverConnect {
     }
     // A tab the page asks for from here on is this verb's doing (see pageTabBudget).
     this.pageTabBudget = { until: Number.POSITIVE_INFINITY, left: PAGE_TABS_PER_VERB };
+    const page = this.page();
+    const armedChooser = kind === "upload" ? null : this.fileChooser.beginAction(page);
     let res: ActResult;
     try {
       // Evidence capture is asynchronous. Let it finish before navigation or a viewport
       // change: Chrome's capture cleanup can otherwise restore the previous page size.
-      const page = this.page();
       res = await withPageCapture(page, () => {
         if (this.page() !== page || page.isClosed()) {
           return Promise.resolve({ ok: false, note: "the target changed while waiting for capture — re-observe the intended tab before acting" });
@@ -146,6 +148,7 @@ export abstract class BrowserDriverVerbs extends BrowserDriverConnect {
         return this.dispatch(kind, a);
       });
     } catch (e) {
+      this.fileChooser.abortAction(armedChooser);
       // A dispatch that THREW (Playwright timeout, detached frame, …) is still an action that
       // was attempted: journal it as ok:false with the reason, then propagate unchanged.
       const reason = e instanceof Error ? (e.message.split("\n")[0] ?? "dispatch failed") : String(e);
@@ -157,6 +160,10 @@ export abstract class BrowserDriverVerbs extends BrowserDriverConnect {
     // A tab the page asked for during the verb (a `target=_blank` link, `window.open`) is opened
     // by us, and is the session's target before this verb answers: the run that clicked lists it.
     while (this.pageTabJobs.size) await Promise.allSettled([...this.pageTabJobs]);
+    const chooserOutcome = await this.fileChooser.finishAction(armedChooser, {
+      allowGrace: res.ok && CHOOSER_TRIGGER_KINDS.has(kind),
+    });
+    if (chooserOutcome) res = applyChooserOutcome(res, chooserOutcome);
     if (openedTab) res = { ...res, note: `${firstTabNote(openedTab)}; ${res.note ?? ""}` };
     // Journal the dispatch verdict as-is — the pending note below is model context ("the
     // browser had been closed"), not evidence about THIS action, so it stays out of the line.
@@ -278,17 +285,12 @@ export abstract class BrowserDriverVerbs extends BrowserDriverConnect {
         if (a.ref) {
           const res = await performUploadToRef(paths, a.ref, () => this.locate(a.ref, a.name, false), () => this.missing(a.ref, a.name));
           // Here a chooser IS answerable, so the ref-route refusal keeps its second half.
-          if (!res.ok && res.note?.includes("did not take the files")) {
+          if (!res.ok && res.note?.includes("pass ref only for")) {
             return { ...res, note: `${res.note}; for a button that opens a chooser, drop ref and click the button next` };
           }
           return res;
         }
-        if (this.armedChooser) page.off("filechooser", this.armedChooser as any);
-        const handler = (fc: { setFiles(p: string[]): Promise<void> }) => { void fc.setFiles(paths); };
-        this.armedChooser = handler;
-        page.once("filechooser", handler as any);
-        return { ok: true, note: `the next file chooser will receive ${paths.length} `
-          + `file${paths.length === 1 ? "" : "s"} — nothing has changed yet; click the control that opens it` };
+        return { ok: true, note: this.fileChooser.arm(page, paths) };
       }
       case "dialog": {
         // Arming only: nothing changes yet, so the note says what WILL happen.

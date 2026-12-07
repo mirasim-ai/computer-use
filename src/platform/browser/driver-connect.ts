@@ -129,6 +129,7 @@ export abstract class BrowserDriverConnect extends BrowserDriverTabs {
     this.bridgeSession = session;
     if (!before || before === session) return false;
     this.resetObservationState();
+    this.fileChooser.clear();
     this.setActive(undefined);
     this.appendNote(BROWSER_SWITCHED_NOTE);
     return true;
@@ -208,6 +209,7 @@ export abstract class BrowserDriverConnect extends BrowserDriverTabs {
       // model is told so it re-observes instead of trusting stale refs.
       if (this.managedProfileDir) this.pendingNote = REOPENED_NOTE;
       this.resetObservationState();
+      this.fileChooser.clear();
       // Its page object died with that connection; the claim below names the next one, or none.
       this.setActive(undefined);
     }

@@ -487,8 +487,13 @@ export async function performUploadToRef(
   } catch (e) {
     // Usually the ref is the BUTTON next to the file input, which has a precise fix.
     const why = e instanceof Error ? (e.message.split("\n")[0] ?? "") : String(e);
-    return { ok: false, note: `${ref} did not take the files (${why}) — `
-      + "pass ref only for an element the list shows as `file`" };
+    const wrongControl = /not an? (?:HTMLInputElement|file input)/i.test(why);
+    return {
+      ok: false,
+      note: wrongControl
+        ? `${ref} did not take the files (${why}) — pass ref only for an element the list shows as \`file\``
+        : `${ref} did not take the files (${why})`,
+    };
   }
   return { ok: true, note: `set ${paths.length} file${paths.length === 1 ? "" : "s"} on ${ref}` };
 }
