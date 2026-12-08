@@ -30,6 +30,8 @@ import { AccessError } from "./access.js";
 const GROUP_TITLE = "Mira";
 const LEGACY_GROUP_TITLE = "mirasim";
 const GROUP_COLOR = "cyan";
+/** In-flight legacy-group renames keyed by group id, so rapid created/updated events share one call. */
+const renamingGroups = new Map();
 /** Where the browser-session nonce lives — see {@link browserSessionId}. */
 const SESSION_KEY = "mirasim-browser-session";
 const NON_DEBUGGABLE_SCHEMES = ["chrome:", "edge:", "devtools:", "chrome-extension:", "view-source:"];
@@ -77,6 +79,10 @@ export async function isMirasimGroup(groupId) {
   return isMiraGroupTitle(group?.title);
 }
 
+export function isLegacyGroupTitle(title) {
+  return title === LEGACY_GROUP_TITLE;
+}
+
 function isMiraGroupTitle(title) {
   return title === GROUP_TITLE || title === LEGACY_GROUP_TITLE;
 }
@@ -89,9 +95,23 @@ export async function findMiraGroups(query = {}) {
 
 /** Rename durable groups in place. Both titles remain recognized if Chrome refuses the rename. */
 export async function renameLegacyGroups(groups) {
-  const legacy = groups.filter((group) => group.title === LEGACY_GROUP_TITLE);
-  await Promise.all(legacy.map((group) => chrome.tabGroups.update(group.id, { title: GROUP_TITLE })
-    .catch((error) => debugLog("tab group rename failed:", error))));
+  const legacy = groups.filter((group) => isLegacyGroupTitle(group?.title));
+  await Promise.all(legacy.map((group) => {
+    const pending = renamingGroups.get(group.id);
+    if (pending) return pending;
+    const task = retryOnDrag(() => chrome.tabGroups.update(group.id, { title: GROUP_TITLE }))
+      .catch((error) => debugLog("tab group rename failed:", error))
+      .finally(() => {
+        if (renamingGroups.get(group.id) === task) renamingGroups.delete(group.id);
+      });
+    renamingGroups.set(group.id, task);
+    return task;
+  }));
+}
+
+/** Rename every open legacy group across windows (no-op when none are open). */
+export async function migrateLegacyGroups() {
+  await renameLegacyGroups(await findMiraGroups());
 }
 
 /** Chrome throws "user may be dragging a tab" mid-drag; retry until it clears. */
@@ -117,7 +137,13 @@ async function retryOnDrag(fn) {
  */
 export async function addToMirasimGroup(tabId) {
   const tab = await chrome.tabs.get(tabId);
-  if (tab.groupId !== undefined && tab.groupId >= 0 && (await isMirasimGroup(tab.groupId))) return;
+  if (tab.groupId !== undefined && tab.groupId >= 0) {
+    const current = await chrome.tabGroups.get(tab.groupId).catch(() => null);
+    if (isMiraGroupTitle(current?.title)) {
+      await renameLegacyGroups([current]);
+      return;
+    }
+  }
   const [existing] = await findMiraGroups({ windowId: tab.windowId });
   await retryOnDrag(async () => {
     if (existing) {
@@ -165,14 +191,18 @@ export class MirasimTabGroup {
     /** Ask scope: the user's open question per tab, and the tabs they said no to. */
     this._asks = new Map();
     this._declined = new Set();
+    /** Serializes `_addTabToGroup` so concurrent attaches never create duplicate Mira groups. */
+    this._groupQueue = Promise.resolve();
+    this._closed = false;
     this._onTabCreatedListener = this._onTabCreated.bind(this);
     this._onTabUpdatedListener = this._onTabUpdated.bind(this);
     this._onTabRemovedListener = this._onTabRemoved.bind(this);
     this._onTabReplacedListener = this._onTabReplaced.bind(this);
+    this._onGroupCreatedListener = this._onGroupUpdated.bind(this);
     this._onGroupUpdatedListener = this._onGroupUpdated.bind(this);
     this._onGroupRemovedListener = (group) => {
       this._groupIds.delete(group.id);
-      if (this._groupId === group.id) this._groupId = null;
+      if (this._groupId === group.id) this._groupId = this._groupIds.values().next().value ?? null;
     };
 
     /** @type {(() => void) | undefined} */
@@ -195,6 +225,7 @@ export class MirasimTabGroup {
     chrome.tabs.onUpdated.addListener(this._onTabUpdatedListener);
     chrome.tabs.onRemoved.addListener(this._onTabRemovedListener);
     chrome.tabs.onReplaced.addListener(this._onTabReplacedListener);
+    chrome.tabGroups.onCreated.addListener(this._onGroupCreatedListener);
     chrome.tabGroups.onUpdated.addListener(this._onGroupUpdatedListener);
     chrome.tabGroups.onRemoved.addListener(this._onGroupRemovedListener);
 
@@ -441,6 +472,7 @@ export class MirasimTabGroup {
 
   /** A group got (or lost) a recognized title: its tabs join (or leave) with it. */
   async _onGroupUpdated(group) {
+    if (isLegacyGroupTitle(group.title)) void renameLegacyGroups([group]);
     const ours = isMiraGroupTitle(group.title);
     if (ours === this._groupIds.has(group.id)) return;
     if (ours) {
@@ -449,7 +481,7 @@ export class MirasimTabGroup {
       this._groupId ??= group.id;
     } else {
       this._groupIds.delete(group.id);
-      if (this._groupId === group.id) this._groupId = null;
+      if (this._groupId === group.id) this._groupId = this._groupIds.values().next().value ?? null;
     }
     const tabs = await chrome.tabs.query({ groupId: group.id }).catch(() => []);
     for (const tab of tabs) if (tab.id !== undefined) await this._onTabGroupChanged(tab.id, tab);
@@ -457,9 +489,13 @@ export class MirasimTabGroup {
 
   /** Single entry point for membership changes, user-dragged or self-inflicted. */
   async _onTabGroupChanged(tabId, tab) {
-    if (tab.groupId !== undefined && tab.groupId >= 0 && !this._groupIds.has(tab.groupId) && (await isMirasimGroup(tab.groupId))) {
-      this._groupIds.add(tab.groupId);
-      this._groupId ??= tab.groupId;
+    if (tab.groupId !== undefined && tab.groupId >= 0 && !this._groupIds.has(tab.groupId)) {
+      const group = await chrome.tabGroups.get(tab.groupId).catch(() => null);
+      if (isMiraGroupTitle(group?.title)) {
+        this._groupIds.add(tab.groupId);
+        this._groupId ??= tab.groupId;
+        if (isLegacyGroupTitle(group.title)) void renameLegacyGroups([group]);
+      }
     }
     const inOurGroup = this._groupIds.has(tab.groupId);
     const wasInGroup = this._groupTabIds.has(tabId);
@@ -529,10 +565,12 @@ export class MirasimTabGroup {
   }
 
   _onConnectionClose() {
+    this._closed = true;
     chrome.tabs.onCreated.removeListener(this._onTabCreatedListener);
     chrome.tabs.onUpdated.removeListener(this._onTabUpdatedListener);
     chrome.tabs.onRemoved.removeListener(this._onTabRemovedListener);
     chrome.tabs.onReplaced.removeListener(this._onTabReplacedListener);
+    chrome.tabGroups.onCreated.removeListener(this._onGroupCreatedListener);
     chrome.tabGroups.onUpdated.removeListener(this._onGroupUpdatedListener);
     chrome.tabGroups.onRemoved.removeListener(this._onGroupRemovedListener);
     this._unwatchPolicy();
@@ -544,16 +582,43 @@ export class MirasimTabGroup {
   }
 
   /** Move an attached tab into the group, creating the group on first use. */
-  async _addTabToGroup(tabId) {
-    if (this._groupTabIds.has(tabId)) return;
+  _addTabToGroup(tabId) {
+    const next = this._groupQueue.then(() => this._addTabToGroupNow(tabId));
+    this._groupQueue = next.catch(() => {});
+    return next;
+  }
+
+  async _addTabToGroupNow(tabId) {
+    if (this._closed || this._groupTabIds.has(tabId)) return;
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    if (!tab) return;
+    if (tab.groupId !== undefined && tab.groupId >= 0) {
+      const current = await chrome.tabGroups.get(tab.groupId).catch(() => null);
+      if (isMiraGroupTitle(current?.title)) {
+        this._groupIds.add(current.id);
+        this._groupId ??= current.id;
+        this._groupTabIds.add(tabId);
+        await renameLegacyGroups([current]);
+        return;
+      }
+    }
     // The group can vanish under us: Chrome deletes one whose last tab closed (what `/recycle`
     // does). A stale `_groupId` would make every join throw and leave the agent's tabs outside
-    // the group, so a failed join drops the id and retries once via the create branch.
+    // the group, so a failed join drops the id and retries once via the find-or-create branch.
     for (const attempt of [0, 1]) {
       try {
         await retryOnDrag(async () => {
           if (this._groupId === null) {
-            this._groupId = await chrome.tabs.group({ tabIds: [tabId] });
+            const [sameWindow] = await findMiraGroups({ windowId: tab.windowId });
+            const adopted = sameWindow ?? (await findMiraGroups())[0];
+            if (adopted) {
+              this._groupId = adopted.id;
+              this._groupIds.add(adopted.id);
+              await chrome.tabs.group({ groupId: this._groupId, tabIds: [tabId] });
+              await renameLegacyGroups([adopted]);
+              return;
+            }
+            this._groupId = await chrome.tabs.group({ tabIds: [tabId], createProperties: { windowId: tab.windowId } });
             this._groupIds.add(this._groupId);
             await chrome.tabGroups.update(this._groupId, { color: GROUP_COLOR, title: GROUP_TITLE });
           } else {
@@ -563,7 +628,11 @@ export class MirasimTabGroup {
         this._groupTabIds.add(tabId);
         return;
       } catch (e) {
-        if (attempt === 0 && this._groupId !== null) { this._groupIds.delete(this._groupId); this._groupId = null; continue; }
+        if (attempt === 0 && this._groupId !== null) {
+          this._groupIds.delete(this._groupId);
+          this._groupId = null;
+          continue;
+        }
         debugLog("error adding tab to group:", e);
       }
     }
