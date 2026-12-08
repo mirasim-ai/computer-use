@@ -1,4 +1,4 @@
-# Mirasim Computer Use
+# Mira Computer Use
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | 한국어
 
@@ -8,7 +8,7 @@
 
 Claude Code, Codex를 비롯한 모든 MCP 에이전트를 위한 컴퓨터 사용(computer use) 도구입니다.
 접근성 트리(accessibility tree)를 통해 브라우저, macOS 앱, Electron 앱을 조작하는 오픈 소스 MCP
-서버로, 자체 모델을 실행하지 않으며 API 키도 필요하지 않습니다. [Mirasim](https://mirasim.ai)
+서버로, 자체 모델을 실행하지 않으며 API 키도 필요하지 않습니다. [Mira](https://mira.pro)(구 Mirasim)
 데스크톱 앱에는 같은 도구가 내장되어 있습니다(설정(Settings) → Computer Use).
 
 ![Claude Code가 mirasim-cu로 브라우저에서 자신의 변경 사항을 확인하고, Add task 버튼이 새 헤더 레이어에 가려진 것을 찾아낸 뒤, CSS를 고치고 다시 확인하는 모습](docs/media/demo.gif)

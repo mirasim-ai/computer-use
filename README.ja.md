@@ -1,4 +1,4 @@
-# Mirasim Computer Use
+# Mira Computer Use
 
 [English](README.md) | [简体中文](README.zh-CN.md) | 日本語 | [한국어](README.ko.md)
 
@@ -6,7 +6,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Benchmark: DevBrowse Bench on Hugging Face](https://img.shields.io/badge/benchmark-DevBrowse%20Bench-ffd21e?logo=huggingface)](https://huggingface.co/datasets/mirasim-ai/devbrowse-bench)
 
-Claude Code、Codex、そしてあらゆる MCP エージェントのための computer use です。ブラウザ、macOS アプリ、Electron アプリをアクセシビリティツリーを通じて操作する、オープンソースの MCP サーバーです。独自のモデルは動かさず、API キーも必要ありません。[Mirasim](https://mirasim.ai) デスクトップアプリには同じツールが組み込まれています（Settings → Computer Use）。
+Claude Code、Codex、そしてあらゆる MCP エージェントのための computer use です。ブラウザ、macOS アプリ、Electron アプリをアクセシビリティツリーを通じて操作する、オープンソースの MCP サーバーです。独自のモデルは動かさず、API キーも必要ありません。[Mira](https://mira.pro)（旧称 Mirasim） デスクトップアプリには同じツールが組み込まれています（Settings → Computer Use）。
 
 ![Claude Code が mirasim-cu を使ってブラウザで自分の変更を確認し、Add task ボタンが新しいヘッダーのレイヤーに覆われているのを見つけ、CSS を修正して再確認する様子](docs/media/demo.gif)
 

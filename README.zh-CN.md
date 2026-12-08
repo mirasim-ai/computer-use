@@ -1,4 +1,4 @@
-# Mirasim Computer Use
+# Mira Computer Use
 
 [English](README.md) | 简体中文 | [日本語](README.ja.md) | [한국어](README.ko.md)
 
@@ -7,7 +7,7 @@
 [![Benchmark: DevBrowse Bench on Hugging Face](https://img.shields.io/badge/benchmark-DevBrowse%20Bench-ffd21e?logo=huggingface)](https://huggingface.co/datasets/mirasim-ai/devbrowse-bench)
 
 给 Claude Code、Codex 以及任何 MCP 智能体用的 computer use：一个开源的 MCP 服务器，通过无障碍树操作浏览器、macOS
-应用和 Electron 应用。它不自带模型，也不需要 API key。[Mirasim](https://mirasim.ai) 桌面应用内置了同一套工具（设置 →
+应用和 Electron 应用。它不自带模型，也不需要 API key。[Mira](https://mira.pro)（原名 Mirasim，2026 年 12 月 Product Hunt 日榜第一）桌面应用内置了同一套工具（设置 →
 Computer Use）。
 
 ![Claude Code 用 mirasim-cu 在浏览器里验收自己的改动，发现 Add task 按钮被新加的页头层挡住，改好 CSS 后再验一遍](docs/media/demo.gif)
