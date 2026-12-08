@@ -1,4 +1,4 @@
-# Mirasim Computer Use
+# Mira Computer Use
 
 English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
@@ -8,8 +8,8 @@ English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국�
 
 Computer use for Claude Code, Codex and any MCP agent: an open-source MCP server that drives
 browsers, macOS apps and Electron apps through their accessibility trees. It runs no model of its
-own and needs no API key. The [Mirasim](https://mirasim.ai) desktop app ships the same tools
-built in (Settings → Computer Use).
+own and needs no API key. The [Mira](https://mira.pro) desktop app (formerly Mirasim — #1 Product of the Day on
+Product Hunt, December 2026) ships the same tools built in (Settings → Computer Use).
 
 ![Claude Code checks its change in the browser with mirasim-cu, finds the Add task button covered by a new header layer, fixes the CSS and checks again](docs/media/demo.gif)
 
