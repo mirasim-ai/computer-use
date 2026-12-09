@@ -33,6 +33,16 @@ export async function clearStaleStaging(now = Date.now()): Promise<void> {
   }));
 }
 
+/** Whether a CDP endpoint lives on this machine, so the browser shares our filesystem. */
+export function isLoopbackCdpUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    return host === "localhost" || host === "::1" || /^127\.\d+\.\d+\.\d+$/.test(host);
+  } catch {
+    return false;
+  }
+}
+
 export async function connectBrowserCdp(url: string, timeout?: number): Promise<Browser> {
   // Chrome uses GUID filenames here. Per-connection Playwright temp directories let a new
   // client redirect an older client's downloads, then delete them on disconnection.
@@ -40,7 +50,16 @@ export async function connectBrowserCdp(url: string, timeout?: number): Promise<
   const artifactsDir = browserArtifactsDir();
   await mkdir(artifactsDir, { recursive: true, mode: 0o700 });
   await clearStaleStaging();
-  const browser = await chromium.connectOverCDP(url, { artifactsDir, ...(timeout === undefined ? {} : { timeout }) });
+  // Passing `isLocal` for loopback endpoints tells Playwright the browser is co-located, so
+  // `setInputFiles` sends paths over `DOM.setFileInputFiles` (~200 B) instead of base64-encoding
+  // every file into `Runtime.callFunctionOn` — which fails above Chrome's 1 MiB native-messaging
+  // cap (`HOST_TO_BROWSER_MAX`) on the extension bridge and above Playwright's 50 MiB limit on
+  // every local browser.
+  const browser = await chromium.connectOverCDP(url, {
+    artifactsDir,
+    ...(isLoopbackCdpUrl(url) ? { isLocal: true } : {}),
+    ...(timeout === undefined ? {} : { timeout }),
+  });
   keepUserMedia(browser);
   // Here, before anyone holding the connection reads a frame: a page's injected script takes the
   // engines registered when it is built and never learns of a later one. Registered only by the

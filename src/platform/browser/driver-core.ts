@@ -18,6 +18,7 @@ import { ActionJournal } from "./journal.ts";
 import { BrowserDownloads } from "./downloads.ts";
 import { TabLedger } from "./tab-ledger.ts";
 import { DialogArming } from "../chromium/js-dialogs.ts";
+import { FileChooserArming } from "./file-chooser.ts";
 
 const DEFAULT_CDP_URL = "http://127.0.0.1:9222";
 
@@ -86,9 +87,9 @@ export abstract class BrowserDriverCore extends ChromiumPageDriver {
   /** The answer the `dialog` verb armed, for the dialog the NEXT action raises and never a later
    *  one (DialogArming): no standing policy that accepts some later, unrelated action's dialog. */
   protected readonly dialogArming = new DialogArming("on the page");
-  /** The listener armed by `upload` without a ref, kept so a second arming replaces the first
-   * instead of stacking two answers on one chooser. */
-  protected armedChooser: ((fc: { setFiles(p: string[]): Promise<void> }) => void) | null = null;
+  /** Armed file-chooser state for `upload` without a ref (file-chooser.ts): awaits `setFiles`,
+   *  surfaces failures on the triggering verb instead of swallowing rejections, and detaches cleanly. */
+  protected readonly fileChooser = new FileChooserArming((note) => this.appendNote(note));
   /** Whether this context already carries the page-tabs binding and init script (page-tabs.ts). */
   protected pageTabsInstalled = false;
   /** Pages whose already-loaded documents were given the page-tabs script (driver-connect.ts `seedPageTabs`). */

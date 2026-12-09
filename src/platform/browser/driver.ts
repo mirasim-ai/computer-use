@@ -457,6 +457,7 @@ export class BrowserDriver extends BrowserDriverVerbs {
     // Disconnecting releases every tab this client held, borrowed ones included (bridge removeClient).
     this.dormantSelection = null;
     this.dialogArming.clear();
+    this.fileChooser.clear();
     this.borrowed.clear();
     this.reported = null;
     await this.downloads.close();

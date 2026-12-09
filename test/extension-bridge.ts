@@ -18,7 +18,7 @@
  * Chrome removed `--load-extension`; the extension path is identical.
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { closeSync, openSync, readFileSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -26,7 +26,13 @@ import { join } from "node:path";
  *  routes get different ones so the second cannot pass on the first one's evidence. */
 const UPLOAD_FILE = join(tmpdir(), "computer-use-bridge-by-ref.txt");
 const CHOOSER_FILE = join(tmpdir(), "computer-use-bridge-by-chooser.txt");
+/** Over BOTH Chrome's 1 MiB native-messaging cap (`HOST_TO_BROWSER_MAX`) and Playwright's 50 MiB
+ *  remote-transfer cap: forces the local `DOM.setFileInputFiles` path. Sparse on disk. */
+const LARGE_UPLOAD_BYTES = 52 * 1024 * 1024;
+const LARGE_REF_FILE = join(tmpdir(), "computer-use-bridge-large-ref.bin");
+const LARGE_CHOOSER_FILE = join(tmpdir(), "computer-use-bridge-large-chooser.bin");
 import { chromium } from "playwright-core";
+import { HOST_TO_BROWSER_MAX } from "../src/platform/browser/bridge/native-frames.ts";
 import { BridgeServer } from "../src/platform/browser/bridge/server.ts";
 import { MIRASIM_EXTENSION_ID, extensionDir, extensionIdFromKey } from "../src/platform/browser/bridge/extension-id.ts";
 import { createDriver } from "../src/platform/registry.ts";
@@ -67,7 +73,7 @@ async function main() {
     "/reading-pop": "<title>reading pop</title><h1>POP OF THE USER'S PAGE</h1>",
     "/upload": `<title>upload</title><input type=file id=f>
       <button id=pick onclick="document.getElementById('f').click()">Pick a file</button><div id=out>none</div>
-      <script>document.getElementById('f').onchange=e=>{document.getElementById('out').textContent='got: '+e.target.files[0].name}</script>`,
+      <script>document.getElementById('f').onchange=e=>{const f=e.target.files[0];document.getElementById('out').textContent='got: '+f.name+' ('+f.size+')'}</script>`,
     "/dialog": `<title>dialog</title>
       <button id=ask onclick="document.getElementById('out').textContent='answer: '+confirm('really?')">Ask</button><div id=out>none</div>`,
   });
@@ -172,8 +178,33 @@ async function main() {
     // interception, `dialog` arms a handler. A dialog BLOCKS its tab, so the risk is a timeout
     // (the bridge's 30 s, or a caller's tighter one) speaking before the answer.
     {
+      const writeSparse = (file: string, size: number) => {
+        const fd = openSync(file, "w");
+        try {
+          writeSync(fd, Buffer.from("HEAD"), 0, 4, 0);
+          writeSync(fd, Buffer.from("TAIL"), 0, 4, size - 4);
+        } finally { closeSync(fd); }
+      };
       writeFileSync(UPLOAD_FILE, "handed over by ref\n");
       writeFileSync(CHOOSER_FILE, "handed over through the chooser\n");
+      writeSparse(LARGE_REF_FILE, LARGE_UPLOAD_BYTES);
+      writeSparse(LARGE_CHOOSER_FILE, LARGE_UPLOAD_BYTES);
+      const unhandled: unknown[] = [];
+      const onUnhandled = (reason: unknown) => { unhandled.push(reason); };
+      process.on("unhandledRejection", onUnhandled);
+      const modelWithSend = (server as unknown as { model: { sendToExtension(m: string, p: unknown[]): Promise<unknown> } }).model;
+      const origSendToExtension = modelWithSend.sendToExtension;
+      let maxUploadFrame = 0;
+      let fileInputCalls = 0;
+      let recordingUpload = false;
+      modelWithSend.sendToExtension = function (method: string, params: unknown[]) {
+        if (recordingUpload) {
+          const bytes = Buffer.byteLength(JSON.stringify({ id: 1, method, params }), "utf8");
+          if (bytes > maxUploadFrame) maxUploadFrame = bytes;
+          if (method === "chrome.debugger.sendCommand" && params[1] === "DOM.setFileInputFiles") fileInputCalls++;
+        }
+        return origSendToExtension.call(this, method, params);
+      };
       const driver = createDriver("browser", {
         cdpUrl: server.cdpUrl(), browser: { cdpUrl: server.cdpUrl(), cdpStrict: true },
         env: { ...process.env, COMPUTER_USE_CDP_URL: server.cdpUrl(), COMPUTER_USE_CDP_STRICT: "1" },
@@ -186,17 +217,56 @@ async function main() {
         // One load, both routes: a second navigation re-mints the refs and the observation
         // after it is a delta with no element lines to read one from.
         const up = say(await h.act("open_url", { url: UPLOAD_URL }));
-        const set = say(await h.act("upload", { ref: refIn(up, /^e\d+: file/), paths: [UPLOAD_FILE] }));
+        const fileRef = refIn(up, /^e\d+: file/);
+        const pickRef = refIn(up, /"Pick a file"/);
+        const set = say(await h.act("upload", { ref: fileRef, paths: [UPLOAD_FILE] }));
         check("upload by ref forwards through the bridge", /set 1 file on/.test(set) && /got: computer-use-bridge-by-ref/.test(set),
           set.split("\n").find((l) => /NOTE|got:/.test(l)) ?? set.split("\n")[0]);
 
         const armed = say(await h.act("upload", { paths: [CHOOSER_FILE] }));
         check("the chooser route arms without touching the page", /the next file chooser will receive 1 file/.test(armed),
           armed.split("\n")[0]);
-        const picked = say(await h.act("click", { ref: refIn(up, /"Pick a file"/) }));
+        const picked = say(await h.act("click", { ref: pickRef }));
         check("...and the chooser a click opens is answered with the OTHER file",
           /got: computer-use-bridge-by-chooser/.test(picked),
           picked.split("\n").find((l) => /got:|NOTE/.test(l)) ?? picked.split("\n")[0]);
+
+        // Large files (>1 MiB native-messaging cap and >50 MiB Playwright remote cap) must go
+        // through DOM.setFileInputFiles by path, never base64-encoded into Runtime.callFunctionOn.
+        recordingUpload = true;
+        const largeByRef = say(await h.act("upload", { ref: fileRef, paths: [LARGE_REF_FILE] }));
+        check("large file (>50 MiB) upload by ref succeeds through the bridge",
+          /set 1 file on/.test(largeByRef) && largeByRef.includes(`got: computer-use-bridge-large-ref.bin (${LARGE_UPLOAD_BYTES})`),
+          largeByRef.split("\n").find((l) => /NOTE|got:/.test(l)) ?? largeByRef.split("\n")[0]);
+
+        await h.act("upload", { paths: [LARGE_CHOOSER_FILE] });
+        const largeByChooser = say(await h.act("click", { ref: pickRef }));
+        recordingUpload = false;
+        check("large file (>50 MiB) upload via armed file chooser succeeds through the bridge",
+          largeByChooser.includes(`got: computer-use-bridge-large-chooser.bin (${LARGE_UPLOAD_BYTES})`),
+          largeByChooser.split("\n").find((l) => /NOTE|got:/.test(l)) ?? largeByChooser.split("\n")[0]);
+        check("large uploads use DOM.setFileInputFiles well under Chrome's 1 MiB native-messaging cap",
+          fileInputCalls >= 2 && maxUploadFrame < HOST_TO_BROWSER_MAX,
+          `DOM.setFileInputFiles=${fileInputCalls}, maxFrame=${maxUploadFrame} bytes`);
+
+        // A failing armed file chooser (2 files into a non-multiple <input type=file>) must
+        // fail the triggering click instead of swallowing the rejection and reporting success.
+        const armedFail = await driver.perform("upload", { paths: [UPLOAD_FILE, CHOOSER_FILE] });
+        check("arming 2 files for a single-file input arms normally", armedFail.ok === true, JSON.stringify(armedFail));
+        const failedClick = await driver.perform("click", { ref: pickRef });
+        await sleep(100);
+        check("failing armed file chooser returns ok=false with the error reason",
+          failedClick.ok === false && /file chooser opened.*failed/i.test(failedClick.note ?? "")
+          && /multiple/i.test(failedClick.note ?? ""),
+          JSON.stringify(failedClick));
+        check("...and leaves no unhandled rejection behind", unhandled.length === 0, JSON.stringify(unhandled));
+
+        // Direct ref upload failing for a non-element reason keeps the error without misblaming the ref.
+        const directMultiFail = await driver.perform("upload", { ref: fileRef, paths: [UPLOAD_FILE, CHOOSER_FILE] });
+        check("failing ref upload on a real file input reports the error without misblaming the ref",
+          directMultiFail.ok === false && /multiple/i.test(directMultiFail.note ?? "")
+          && !/pass ref only for/.test(directMultiFail.note ?? ""),
+          JSON.stringify(directMultiFail));
 
         // Other CDP clients are attached (the sections above), and a JS dialog is answered by
         // whichever client's handler fires first. So the contract is not "our answer wins" but that
@@ -214,6 +284,11 @@ async function main() {
           outcome.slice(0, 190));
         check("...well inside every caller's budget, so no timeout speaks", ms < 10_000, `${ms}ms`);
       } finally {
+        modelWithSend.sendToExtension = origSendToExtension;
+        process.removeListener("unhandledRejection", onUnhandled);
+        for (const f of [UPLOAD_FILE, CHOOSER_FILE, LARGE_REF_FILE, LARGE_CHOOSER_FILE]) {
+          try { unlinkSync(f); } catch { /* best-effort cleanup */ }
+        }
         await driver.close().catch(() => {});
       }
     }
