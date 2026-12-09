@@ -20,7 +20,7 @@
  */
 
 import { RelayConnection, debugLog } from "./relay.js";
-import { MirasimTabGroup, addToMirasimGroup, findMiraGroups, renameLegacyGroups } from "./group.js";
+import { MirasimTabGroup, addToMirasimGroup, isLegacyGroupTitle, migrateLegacyGroups, renameLegacyGroups } from "./group.js";
 import { nativeTransport, webSocketTransport } from "./transport.js";
 import { AccessPolicy, PANEL_SEEN_KEY } from "./access.js";
 import { Toolbar } from "./toolbar.js";
@@ -111,14 +111,28 @@ class BridgeExtension {
       this._hostAbsent = false;
       void this._connectNative();
     });
-    chrome.runtime.onStartup.addListener(() => void this._connectNative());
-    chrome.runtime.onInstalled.addListener(({ reason }) => {
-      if (reason === "update") {
-        void findMiraGroups().then(renameLegacyGroups).catch((error) => debugLog("tab group migration failed:", error));
+    // Keep legacy "mirasim" tab groups unified to "Mira" even when disconnected (for example when
+    // the user reopens a saved legacy group from Chrome's bookmarks bar or restores a session).
+    const migrateOnEvent = (group) => {
+      if (isLegacyGroupTitle(group?.title)) {
+        void renameLegacyGroups([group]).catch((error) => debugLog("tab group migration failed:", error));
       }
+    };
+    const migrateOpenGroups = () => {
+      void migrateLegacyGroups().catch((error) => debugLog("tab group migration failed:", error));
+    };
+    chrome.tabGroups.onCreated.addListener(migrateOnEvent);
+    chrome.tabGroups.onUpdated.addListener(migrateOnEvent);
+    chrome.runtime.onStartup.addListener(() => {
+      migrateOpenGroups();
+      void this._connectNative();
+    });
+    chrome.runtime.onInstalled.addListener(() => {
+      migrateOpenGroups();
       void this._connectNative();
     });
     // Worker start IS the reconnect trigger: eviction plus any event wakes us right back up.
+    migrateOpenGroups();
     void this._connectNative();
   }
 

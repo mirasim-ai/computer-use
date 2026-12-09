@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mira",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "default_locale": "en",
   "description": "Connect Chrome to Mira or the open-source Computer Use MCP server so your agent can carry out the web tasks you authorize.",
   "permissions": [

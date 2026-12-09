@@ -54,6 +54,7 @@ async function main() {
     "/cookie": "<title>cookie</title><script>document.cookie = 'mark=' + location.hostname + '; max-age=3600; path=/'</script>",
     "/secret": "<title>secret</title><h1 id=s>SECRET</h1>",
     "/legacy": "<title>previously handed over</title>",
+    "/legacy-reopen": "<title>reopened legacy group</title>",
   });
   // Two sites on one server: 127.0.0.1 is the agent's, localhost plays the bank.
   const url = (path: string) => pages.url(path);
@@ -105,6 +106,12 @@ async function main() {
       await chrome.tabGroups.update(id, { title: "mirasim", color: "cyan", collapsed: true });
       return id;
     })()`) as number;
+    let offlineMigrated = false;
+    for (let i = 0; i < 20 && !offlineMigrated; i++) {
+      await sleep(100);
+      offlineMigrated = (await ext(`chrome.tabGroups.get(${legacyGroupId}).then((g) => g.title === "Mira" && g.color === "cyan" && g.collapsed)`)) === true;
+    }
+    check("a legacy group is renamed to Mira even before the bridge connects", offlineMigrated === true);
     await server.ensureExtension();
     const migrated = await ext(`(async () => {
       const group = await chrome.tabGroups.get(${legacyGroupId});
@@ -114,8 +121,40 @@ async function main() {
     check("a legacy group is renamed in place with its tabs and appearance intact", migrated === true);
     check("a tab handed over before the rename remains listed in group scope", (await listed()).some((t) => t.url === url("/legacy")));
     await ext(`chrome.tabs.remove(${legacyTabId}).then(() => true)`);
+
+    // A saved legacy group reopened from Chrome's bookmarks bar after connect is renamed in place and adopted.
+    const reopenedTabId = await userTab(url("/legacy-reopen"));
+    const reopenedGroupId = await ext(`(async () => {
+      const id = await chrome.tabs.group({ tabIds: [${reopenedTabId}] });
+      await chrome.tabGroups.update(id, { title: "mirasim", color: "cyan", collapsed: true });
+      return id;
+    })()`) as number;
+    let reopenedMigrated = false;
+    for (let i = 0; i < 20 && !reopenedMigrated; i++) {
+      await sleep(100);
+      reopenedMigrated = (await ext(`chrome.tabGroups.get(${reopenedGroupId}).then((g) => g.title === "Mira" && g.color === "cyan" && g.collapsed)`)) === true;
+    }
+    check("a legacy group reopened after connect is renamed to Mira in place", reopenedMigrated === true);
+    check("...and its tab is adopted into group scope", (await listed()).some((t) => t.url === url("/legacy-reopen")));
+    await ext(`chrome.tabs.remove(${reopenedTabId}).then(() => true)`);
+    await sleep(300);
+
     browser = await chromium.connectOverCDP(server.cdpUrl());
     const ctx = browser.contexts()[0]!;
+
+    // Concurrent agent tabs created while no group is open land in one Mira group, not two.
+    const [concurrentA, concurrentB] = await Promise.all([ctx.newPage(), ctx.newPage()]);
+    await Promise.all([concurrentA.goto(url("/agent")), concurrentB.goto(url("/agent"))]);
+    await sleep(500);
+    const concurrentGroups = await ext(`(async () => {
+      const groups = await chrome.tabGroups.query({ title: "Mira" });
+      const tabs = groups.length ? await chrome.tabs.query({ groupId: groups[0].id }) : [];
+      return { groups: groups.length, tabs: tabs.length };
+    })()`) as { groups: number; tabs: number };
+    check("concurrent agent tabs share a single Mira tab group", concurrentGroups.groups === 1 && concurrentGroups.tabs === 2, JSON.stringify(concurrentGroups));
+    await concurrentA.close();
+    await concurrentB.close();
+    await sleep(300);
 
     // ── The default scope: the group and the agent's own tabs ─────────────
     const agent = await ctx.newPage();
