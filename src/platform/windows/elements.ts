@@ -126,7 +126,7 @@ function clip(s: string, n: number): string {
  * Build the listing and the ref table for one walk. On-screen elements are listed first (and
  * capped); off-screen ones get refs too but go to `offscreen`, the base class's separate array.
  */
-export function buildElements(tree: UiaTree): { elements: Element[]; offscreen: Element[]; refs: Map<string, RefTarget>; capped: number } {
+export function buildElements(tree: UiaTree, scale: { x: number; y: number } = { x: 1, y: 1 }): { elements: Element[]; offscreen: Element[]; refs: Map<string, RefTarget>; capped: number } {
   const refs = new Map<string, RefTarget>();
   const elements: Element[] = [];
   const offscreen: Element[] = [];
@@ -143,7 +143,10 @@ export function buildElements(tree: UiaTree): { elements: Element[]; offscreen: 
       role: node.datetime ? (node.datetime.calendar ? "calendar" : "datetime") : wpfDatePicker(node) ? "datetime" : ROLES[node.type] ?? node.type.toLowerCase(),
       name: clip(node.name, 160),
       state: stateOf(node),
-      rect: { x: node.rect.x - f.x, y: node.rect.y - f.y, w: node.rect.w, h: node.rect.h },
+      // In pixels of the window's screenshot (shot-scale.ts); the ref table below keeps the
+      // physical screen rect every action uses.
+      rect: { x: Math.round((node.rect.x - f.x) / scale.x), y: Math.round((node.rect.y - f.y) / scale.y),
+        w: Math.round(node.rect.w / scale.x), h: Math.round(node.rect.h / scale.y) },
       ...(node.id && node.id !== node.name && !/^\d+$/.test(node.id) ? { id: node.id } : {}),
       ...(node.help && node.help !== node.name ? { help: clip(node.help, 120) } : {}),
     };

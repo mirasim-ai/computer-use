@@ -10,8 +10,10 @@
  * background actions on that window, without restoring focus or replaying the action.
  *
  * A TARGET is a top-level window, its id the HWND in decimal. Refs are minted per walk and mapped
- * to the helper's element keys; rects are window-local physical pixels — the same space as the
- * window screenshot, so a point read off the picture maps to the screen by the frame's origin.
+ * to the helper's element keys; listed rects are window-local pixels of the window screenshot —
+ * physical pixels, shrunk with the picture when the window is larger than the vision limit
+ * (shot-scale.ts) — so a point read off the picture maps to the screen by the frame's origin and
+ * that ratio.
  */
 
 import type { DiagnosticsAbout } from "../driver-diagnostics.ts";
@@ -283,11 +285,13 @@ export class WindowsDriver extends WindowsDriverApps {
     return { x: Math.round(f.x + f.w / 2), y: Math.round(f.y + f.h / 2) };
   }
 
-  /** A point from the window screenshot → screen pixels. Both are physical pixels, so it is the frame's origin. */
+  /** A point from the window screenshot → physical screen pixels: the frame's origin plus the
+   *  point scaled back from the picture (1:1 for a window within the limit; shot-scale.ts). */
   private toScreen(x: unknown, y: unknown): { x: number; y: number } {
     const f = this.frame ?? this.row?.rect;
     if (!f) throw new Error("no frame for this window yet — observe it first");
-    return { x: Math.round(f.x + Number(x)), y: Math.round(f.y + Number(y)) };
+    const k = this.pictureScale(f);
+    return { x: Math.round(f.x + Number(x) * k.x), y: Math.round(f.y + Number(y) * k.y) };
   }
 
   async close(): Promise<void> {
