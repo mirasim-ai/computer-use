@@ -576,13 +576,13 @@ export function createReplTools(
     description: replDescription(windowsApps),
     parameters: Type.Object({
       code: Type.String({
-        description: "JavaScript, run as the body of an async function in the persistent runtime. `await` every verb; "
+        description: "Async JavaScript body. Await each call and "
           // Models copy this example into EVERY call, so it shows bind-once and a later call that
           // just uses `w` apart; otherwise calls keep re-binding an intact handle.
-          + "`return` what you want back. Bind once — first call: `const w = await computer.surface();` — "
+          + "`return` the result. First call: `const w = await computer.surface();`. "
           // A URL in the task reads as something to bind; models passed it to surface() and missed.
-          + "binding opens nothing (a browser page is opened with `await w.openUrl({url})` once bound), "
-          + "then later calls use `w` directly: `for (const e of (await w.observe()).elements.filter(e => e.role === 'checkbox')) await w.click(e.ref);`",
+          + "Binding opens nothing. For a browser page use `await w.openUrl({url})`. "
+          + "Later calls reuse `w`: `return (await w.observe()).title;`",
       }),
       purpose: Type.Optional(Type.String({ maxLength: 500,
         description: "Briefly describe the intended task when requesting app access. Shown to the user as the agent's stated purpose; it does not narrow the app permission. Do not include secrets.",

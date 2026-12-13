@@ -48,15 +48,7 @@ publishing.
 
 ## Commits
 
-- Conventional Commits subject: `type(scope): description`, English, lowercase, no trailing
-  period. Types in use: `fix`, `docs` (plus `feat`, `refactor`, `test`, `chore`, `ci` as
-  needed). Scope is the platform or area when there is one: `macos`, `windows`, `browser`,
-  `electron`.
-- The description states the behaviour after the change, not the edit:
-  `fix(macos): bind a quit app by its name, not only its bundle id`.
-- Always write a body: what was wrong (or missing) before, then what happens now. Wrap at
-  about 90 columns.
-- One change per commit.
+Keep one change per commit. Use an English Conventional Commit subject such as `docs(browser): clarify tab ownership` and explain the previous and current behavior in the body. Record any required live suite you could not run.
 
 ## Branches and releases
 
