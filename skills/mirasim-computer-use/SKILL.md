@@ -1,13 +1,11 @@
 ---
 name: mirasim-computer-use
-description: Read before operating a browser tab, macOS app or Electron app with Mira Computer Use (the `computer_repl` / `computer_repl_reset` tools). Covers the mistakes agents make most with it — picking the user's browser (extension) or the managed one, a tab the agent cannot see, a macOS permission that is missing, asking before an app is brought to the front, an Electron app with no debugging port, a new tab that never appeared or that a link opened, asserting in code what should be returned, pre-accepting a confirm, signing in from code, what to do with tabs afterwards, and recovering a stuck runtime with computer_repl_reset.
+description: "Operate browser tabs, macOS or Electron via computer_repl. Covers connection and target selection, permissions, sign-in handoff, confirmation, tab ownership and recovery with computer_repl_reset."
 ---
 
 # Mira Computer Use
 
-`computer_repl` runs your JavaScript against the GUI; its first result carries the full API
-reference, and that reference is the authority on every verb. This skill covers only what agents
-get wrong in practice.
+The first `computer_repl` result contains the API reference for the mounted platform. Retrieve it again with `computer.help()`.
 
 ## Which browser
 
@@ -92,23 +90,7 @@ their pointer, keyboard and clipboard.
 
 ## New tabs
 
-The reference's first lines show the calls agents most often get wrong (an object for
-`openUrl`, no URL in `computer.surface()`, binding the id `newTab` names). Two cases it does
-not cover:
-
-- If `newTab` fails saying the tab never appeared, nothing else was taken in its place: try once
-  more, then list surfaces. Do not act on whichever tab happens to be active instead.
-- A link or `window.open` that asks for a new tab gets a real one (`target="_blank"`, also
-  inside an iframe). The click's own line names the new tab's id and where it landed, and `w`
-  stays on the tab it clicked: bind the new one with `computer.surface("<id from the line>")`.
-  To check "does this open in a new tab?", read that line or `computer.surfaces()` in the same
-  call — no second tab and the page (or frame) itself navigated means it did not.
-
-## Writing the code
-
-The reference's "Writing the code" part is the authority on going on in one call, verifying by
-returning, branching only for known detours, and what code must never decide. The three that
-cost the most in practice:
+Use the API reference for control flow and verification. Common pitfalls include
 
 - Asserting in code (`if (total !== "$30.00") throw …`) what you should `return` and judge:
   the failed check ends the call before `return`, and the values are lost.

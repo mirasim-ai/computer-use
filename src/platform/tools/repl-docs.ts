@@ -17,15 +17,15 @@ import { IDLE_RELEASE_MS } from "../ownership.ts";
 export const replDescription = (windowsApps: boolean): string =>
   // The first sentence names the surfaces in plain words: a client that finds tools by keyword
   // (Claude Code's tool search for "browser") matches on this text, not on the tool's name.
-  "Run JavaScript in this session's PERSISTENT runtime to look at and act on the GUI — web pages in a browser, "
-  + `Electron apps and native ${windowsApps ? "macOS / Windows" : "macOS"} apps, whichever this server mounts — the one tool for both. `
-  + "The code is an async function body: `await` every verb, `return` a value to get it back as JSON; "
-  + "top-level const/let/function declarations SURVIVE to later calls, so keep handles and collected data in them. "
-  + "Every verb lives on a surface HANDLE (a tab / window / app); there are no top-level verbs. "
-  + "Bind first: computer.surface('<id or title>') names one, computer.surface() alone takes the only surface "
-  + "or the one this session opened, computer.surfaces() lists them. Then w.observe() w.find(name) w.click(t) "
-  + "w.setText(t, text) w.keys(chord) w.scroll({…}) w.wait({…}) w.expect({…}) w.text() w.screenshot({…}) "
-  + "and this platform's own verbs (web pages: w.openUrl({url}), w.page({…}), …); a ref read on one surface is refused on another. "
+  "Use persistent JavaScript to operate the mounted GUI surfaces: browser pages, "
+  + `Electron apps and native ${windowsApps ? "macOS / Windows" : "macOS"} apps. `
+  + "In an async body, await each verb and return JSON results. "
+  + "Top-level const, let and function declarations persist. "
+  + "Use methods on a surface handle. "
+  + "Bind with computer.surface(idOrTitle), or computer.surface() for the only surface "
+  + "or the one this session opened. List via computer.surfaces(). Methods include w.observe(), w.find(name), w.click(t), "
+  + "w.setText(t, text), w.keys(chord), w.wait({…}), w.expect({…}) and platform verbs "
+  + "(web pages: w.openUrl({url}), w.page({…})). Refs are local to one surface. "
   + "The first bound operation claims the target across calls; await w.release() when its task is done. "
   + "The first result carries the full API reference (computer.help() returns it again) — use only what it documents. "
   + "One verb at a time: a failed action or expect() throws and stops the run; wait() returns false on timeout. "
