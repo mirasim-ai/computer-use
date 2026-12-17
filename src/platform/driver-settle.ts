@@ -13,8 +13,10 @@
  * - Not `waitSettled`: it polls page TEXT, and a flipped checkbox need not change any.
  * - Both channels share it: pixels compare the frame hash instead of the element list.
  * - Focus is stripped first: it moves on every click, so a raw comparison would never fire.
- *   `collect.ts` keeps `focused` outermost in the state string so it can be cancelled here.
+ *   Chromium keeps `focused` outermost (`focused, checked`); macOS appends it (`checked,focused`);
+ *   Windows uses a word (`checked focused`). {@link stripFocusState} cancels all three.
  */
+import { stripFocusState } from "./driver-lines.ts";
 import type { Element } from "./types.ts";
 
 /** How often to look again while a state change is still in flight. */
@@ -96,12 +98,6 @@ export function disclosureClosed(previousFull: string | null, current: readonly 
     if (cut > 0 && /\bexpanded\b/.test(line.slice(cut + 1))) wasExpanded.add(line.slice(0, cut));
   }
   return current.some((e) => /\bcollapsed\b/.test(e.state) && wasExpanded.has(`${e.role}|${e.name}`));
-}
-
-/** Drop the focus marker from a state string. `collect.ts` guarantees it is outermost. */
-function stripFocusState(state: string): string {
-  if (state === "focused") return "";
-  return state.startsWith("focused, ") ? state.slice("focused, ".length) : state;
 }
 
 /**
