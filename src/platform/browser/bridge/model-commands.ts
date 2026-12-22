@@ -11,6 +11,7 @@
  */
 
 import { BridgeClient, FAKE_WINDOW, tabIsUnloaded, type BridgeTab, type TabAttachment } from "./client.ts";
+import { isFileAccessNotAllowed, setFileInputFilesViaRuntime } from "./file-upload.ts";
 import { BridgeModelCore } from "./model-core.ts";
 import { SCREENCAST_COMMANDS } from "./screencasts.ts";
 import { hostname } from "node:os";
@@ -192,6 +193,23 @@ export abstract class BridgeModelCommands extends BridgeModelCore {
     // A page's screencast and its screenshots: one per tab, whichever client asks (screencasts.ts).
     if (!route.cdpSessionId && SCREENCAST_COMMANDS.has(method)) {
       return await this.screencasts.command(client, sessionId, route.tabId, method, params, forward);
+    }
+    if (method === "DOM.setFileInputFiles") {
+      try {
+        return await forward();
+      } catch (e) {
+        if (!isFileAccessNotAllowed(e)) throw e;
+        this.log("DOM.setFileInputFiles refused by Chrome; falling back to Runtime.callFunctionOn transfer");
+        const target = { tabId: route.tabId, ...(route.cdpSessionId ? { sessionId: route.cdpSessionId } : {}) };
+        return await setFileInputFilesViaRuntime(
+          (m, cdpParams) => this.sendToExtension("chrome.debugger.sendCommand", [
+            target,
+            m,
+            ...(cdpParams === undefined ? [] : [cdpParams]),
+          ]),
+          p,
+        );
+      }
     }
     return await forward();
   }
