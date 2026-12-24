@@ -197,11 +197,22 @@ async function main() {
       let maxUploadFrame = 0;
       let fileInputCalls = 0;
       let recordingUpload = false;
+      let denyFileInputFiles = false;
+      let deniedFileInputCalls = 0;
+      let maxFallbackFrame = 0;
       modelWithSend.sendToExtension = function (method: string, params: unknown[]) {
         if (recordingUpload) {
           const bytes = Buffer.byteLength(JSON.stringify({ id: 1, method, params }), "utf8");
           if (bytes > maxUploadFrame) maxUploadFrame = bytes;
           if (method === "chrome.debugger.sendCommand" && params[1] === "DOM.setFileInputFiles") fileInputCalls++;
+        }
+        if (denyFileInputFiles) {
+          const bytes = Buffer.byteLength(JSON.stringify({ id: 1, method, params }), "utf8");
+          if (bytes > maxFallbackFrame) maxFallbackFrame = bytes;
+          if (method === "chrome.debugger.sendCommand" && params[1] === "DOM.setFileInputFiles") {
+            deniedFileInputCalls++;
+            return Promise.reject(new Error(JSON.stringify({ code: -32000, message: "Not allowed" })));
+          }
         }
         return origSendToExtension.call(this, method, params);
       };
@@ -267,6 +278,38 @@ async function main() {
           directMultiFail.ok === false && /multiple/i.test(directMultiFail.note ?? "")
           && !/pass ref only for/.test(directMultiFail.note ?? ""),
           JSON.stringify(directMultiFail));
+
+        // Chrome Web Store extensions lack local file access (`MayReadLocalFiles` = false), so
+        // Chrome refuses `DOM.setFileInputFiles` with `{"code":-32000,"message":"Not allowed"}`.
+        // The bridge must fall back to chunked `Runtime.callFunctionOn` + `DataTransfer`, keeping
+        // both small and >50 MiB uploads working under Chrome's 1 MiB native-messaging cap.
+        denyFileInputFiles = true;
+        const fbRef = say(await h.act("upload", { ref: fileRef, paths: [UPLOAD_FILE] }));
+        check("Not allowed fallback: small file upload by ref succeeds",
+          /set 1 file on/.test(fbRef) && /got: computer-use-bridge-by-ref\.txt/.test(fbRef),
+          fbRef.split("\n").find((l) => /NOTE|got:/.test(l)) ?? fbRef.split("\n")[0]);
+
+        await h.act("upload", { paths: [CHOOSER_FILE] });
+        const fbChooser = say(await h.act("click", { ref: pickRef }));
+        check("Not allowed fallback: small file upload via armed chooser succeeds",
+          /got: computer-use-bridge-by-chooser\.txt/.test(fbChooser),
+          fbChooser.split("\n").find((l) => /got:|NOTE/.test(l)) ?? fbChooser.split("\n")[0]);
+
+        const fbLargeRef = say(await h.act("upload", { ref: fileRef, paths: [LARGE_REF_FILE] }));
+        check("Not allowed fallback: 52 MiB upload by ref succeeds",
+          /set 1 file on/.test(fbLargeRef) && fbLargeRef.includes(`got: computer-use-bridge-large-ref.bin (${LARGE_UPLOAD_BYTES})`),
+          fbLargeRef.split("\n").find((l) => /NOTE|got:/.test(l)) ?? fbLargeRef.split("\n")[0]);
+
+        await h.act("upload", { paths: [LARGE_CHOOSER_FILE] });
+        const fbLargeChooser = say(await h.act("click", { ref: pickRef }));
+        denyFileInputFiles = false;
+        check("Not allowed fallback: 52 MiB upload via armed chooser succeeds",
+          fbLargeChooser.includes(`got: computer-use-bridge-large-chooser.bin (${LARGE_UPLOAD_BYTES})`),
+          fbLargeChooser.split("\n").find((l) => /got:|NOTE/.test(l)) ?? fbLargeChooser.split("\n")[0]);
+        check("Not allowed fallback: every chunk frame stays below Chrome's 1 MiB native-messaging cap",
+          deniedFileInputCalls >= 4 && maxFallbackFrame < HOST_TO_BROWSER_MAX,
+          `denied=${deniedFileInputCalls}, maxFrame=${maxFallbackFrame} bytes`);
+        check("...and fallback leaves no unhandled rejection behind", unhandled.length === 0, JSON.stringify(unhandled));
 
         // Other CDP clients are attached (the sections above), and a JS dialog is answered by
         // whichever client's handler fires first. So the contract is not "our answer wins" but that
