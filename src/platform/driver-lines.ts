@@ -11,9 +11,28 @@ export const OBSERVE_FROZEN_NOTE =
   "NOTE: unchanged since your last observation (that was a look, not an action — nothing failed). " +
   "If you are waiting for something to appear, use wait({text:'…'}) instead of observing again.";
 
-/** Erase the focus marker from an element line so focus-only diffs cancel out. */
+/**
+ * Erase the focus marker from an element line so focus-only diffs cancel out.
+ * The mark is the last bracket. Chromium writes it first inside that bracket
+ * (`[focused, checked]`), macOS last and without a space (`[checked,focused]`),
+ * Windows as its own word with `disabled` allowed after it (`[checked focused disabled]`).
+ */
 export function stripFocus(l: string): string {
-  return l.replace(/ \[focused\]$/, "").replace("[focused, ", "[");
+  return l.replace(/ \[([^\]]*)\]$/, (_m, inner: string) => {
+    const state = stripFocusState(inner);
+    return state ? ` [${state}]` : "";
+  });
+}
+
+/** Drop the focus word from a state string. Shared with the settle signature. */
+export function stripFocusState(state: string): string {
+  if (state === "focused") return "";
+  if (state.startsWith("focused, ")) return state.slice("focused, ".length);
+  if (state.endsWith(",focused")) return state.slice(0, -",focused".length);
+  if (state === "focused disabled") return "disabled";
+  if (state.endsWith(" focused disabled")) return `${state.slice(0, -" focused disabled".length)} disabled`;
+  if (state.endsWith(" focused")) return state.slice(0, -" focused".length);
+  return state;
 }
 
 /** Only actual element lines have identity; page prose that happens to repeat is still text. */
