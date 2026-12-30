@@ -313,6 +313,11 @@ function posixWrapper(entries: NativeHostEntry[]): string {
  * The `.bat` twin — no shebang there. Every argument carries its own quotes, and `%` is written
  * `%%` (cmd expands `%…%` inside quotes too, so a path containing `%` would be quietly rewritten).
  *
+ * cmd reads a batch file in the console's code page, and this file is UTF-8: under a Windows account
+ * named in Chinese every `if not exist` tested a mangled path, so the host never ran and the extension
+ * never connected. A wrapper with such a path switches to UTF-8 first (`chcp` by its full path: a bare
+ * one is looked up in the working folder before PATH); an ASCII one is written as before.
+ *
  * ⚠️ Not run on a real Windows machine yet; the shape follows Claude Code's installer.
  */
 function windowsWrapper(entries: NativeHostEntry[]): string {
@@ -329,6 +334,7 @@ function windowsWrapper(entries: NativeHostEntry[]): string {
     lines.push(`${e.command.map(quote).join(" ")} bridge-host ${sockets} %*`, "exit /b", `:next${i}`);
   });
   lines.push("exit /b 1", "");
+  if (/[^\x00-\x7f]/.test(lines.join(""))) lines.splice(1, 0, '"%SystemRoot%\\System32\\chcp.com" 65001 >nul');
   return lines.join("\r\n");
 }
 
